@@ -53,7 +53,9 @@ function createPetWindow() {
   hardenWindow(petWin)
   petWin.once('ready-to-show', () => petWin.show())
   petWin.loadURL(`${baseUrl()}/?window=pet`)
+  petWin.on('close', () => console.log('[gesture-pet] pet window closing'))
   petWin.on('closed', () => {
+    console.log('[gesture-pet] pet window closed')
     petWin = null
   })
 }
@@ -76,7 +78,9 @@ function createMainWindow() {
     mainWin.focus()
   })
   mainWin.loadURL(`${baseUrl()}/?window=main`)
+  mainWin.on('close', () => console.log('[gesture-pet] main window closing'))
   mainWin.on('closed', () => {
+    console.log('[gesture-pet] main window closed')
     mainWin = null
   })
 }
@@ -241,7 +245,12 @@ if (!gotLock) {
   })
 
   app.on('window-all-closed', () => {
+    console.log('[gesture-pet] all windows closed, quitting')
     app.quit()
+  })
+
+  app.on('before-quit', () => {
+    console.log('[gesture-pet] before-quit')
   })
 
   app.on('will-quit', () => {
