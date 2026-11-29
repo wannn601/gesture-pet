@@ -15,6 +15,7 @@ let api = null
 let store = null
 let eventsFile = null
 let petsDir = null
+let voiceDir = null
 let clickThrough = false
 let tray = null
 let isQuitting = false
@@ -209,12 +210,35 @@ function petSummaries() {
   return listPets(petsDir)
 }
 
+function voicePacks() {
+  if (!voiceDir || !fs.existsSync(voiceDir)) return []
+  return fs
+    .readdirSync(voiceDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap((entry) => {
+      try {
+        const manifest = JSON.parse(fs.readFileSync(path.join(voiceDir, entry.name, 'manifest.json'), 'utf8'))
+        const sounds = {}
+        for (const [key, file] of Object.entries(manifest.sounds ?? {})) {
+          if (typeof file === 'string') {
+            sounds[key] = `http://127.0.0.1:${api.port}/voicepacks/${entry.name}/${encodeURIComponent(file)}`
+          }
+        }
+        return [{ id: manifest.id ?? entry.name, name: manifest.name ?? entry.name, builtin: false, sounds }]
+      } catch {
+        return []
+      }
+    })
+}
+
 async function bootstrap() {
   const userData = app.getPath('userData')
   store = new Store(userData)
   eventsFile = path.join(userData, 'events.jsonl')
   petsDir = path.join(userData, 'pets')
+  voiceDir = path.join(userData, 'voicepacks')
   fs.mkdirSync(petsDir, { recursive: true })
+  fs.mkdirSync(voiceDir, { recursive: true })
 
   const tokenFile = path.join(userData, 'api-token.txt')
   let token = ''
@@ -234,6 +258,7 @@ async function bootstrap() {
     petsDir,
     eventsFile,
     webDir: path.join(__dirname, '..', 'dist'),
+    voiceDir,
     token,
     version: app.getVersion(),
   })
@@ -366,6 +391,34 @@ function registerIpc() {
   ipcMain.handle('pets:remove', (_event, id) => {
     removePet(petsDir, String(id))
     return { pets: petSummaries() }
+  })
+
+  ipcMain.handle('voice:list', () => ({ packs: voicePacks() }))
+
+  ipcMain.handle('voice:import', async () => {
+    const owner = BrowserWindow.getFocusedWindow() ?? mainWin ?? undefined
+    const result = await dialog.showOpenDialog(owner, {
+      title: '选择语音包文件夹（包含 manifest.json）',
+      properties: ['openDirectory'],
+    })
+    if (result.canceled || !result.filePaths[0]) return { canceled: true }
+    const source = result.filePaths[0]
+    try {
+      const manifest = JSON.parse(fs.readFileSync(path.join(source, 'manifest.json'), 'utf8'))
+      if (manifest.spec !== 'voicepack/1') {
+        return { canceled: false, error: 'manifest.spec 必须是 voicepack/1' }
+      }
+      if (!manifest.sounds || typeof manifest.sounds !== 'object') {
+        return { canceled: false, error: 'manifest 缺少 sounds' }
+      }
+      const id = String(manifest.id ?? path.basename(source)).replace(/[^a-zA-Z0-9._-]/g, '-')
+      const target = path.join(voiceDir, id)
+      fs.rmSync(target, { recursive: true, force: true })
+      fs.cpSync(source, target, { recursive: true })
+      return { canceled: false, packs: voicePacks() }
+    } catch (err) {
+      return { canceled: false, error: err.message }
+    }
   })
 
   ipcMain.handle('shell:open-path', (_event, target) => {

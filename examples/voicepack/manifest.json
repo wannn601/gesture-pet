@@ -1,0 +1,11 @@
+{
+  "spec": "voicepack/1",
+  "id": "example-cat",
+  "name": "示例语音包",
+  "sounds": {
+    "idle": "idle.mp3",
+    "pet": "pet.mp3",
+    "happy": "happy.mp3",
+    "sleep": "sleep.mp3"
+  }
+}

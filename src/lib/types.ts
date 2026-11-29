@@ -147,6 +147,21 @@ export interface DesktopSettings {
   size: number
   sound: boolean
   vibration: boolean
+  autoPlay: boolean
+  autoPlayMs: number
+}
+
+export interface VoiceSettings {
+  enabled: boolean
+  volume: number
+  packId: string
+}
+
+export interface VoicePack {
+  id: string
+  name: string
+  builtin: boolean
+  sounds: Record<string, string>
 }
 
 export interface CustomPet {
@@ -164,6 +179,7 @@ export interface PetSettings {
     cooldownMs: number
   }
   desktop: DesktopSettings
+  voice: VoiceSettings
   mapping: Partial<Record<GestureId, PetState>>
   customPet: CustomPet | null
   pet: {
@@ -207,6 +223,8 @@ export interface Bridge {
   onSettingsChange(listener: (settings: PetSettings) => void): () => void
   setPetSize(scale: number): Promise<void>
   pickImages(count: number): Promise<{ canceled: boolean; images?: string[] }>
+  listVoicePacks(): Promise<{ packs: VoicePack[] }>
+  importVoicePack(): Promise<{ canceled: boolean; packs?: VoicePack[]; error?: string }>
 
   minimize(): Promise<void>
   toggleMaximize(): Promise<boolean>

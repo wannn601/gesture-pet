@@ -35,4 +35,6 @@ contextBridge.exposeInMainWorld('petApi', {
 
   setPetSize: (scale) => ipcRenderer.invoke('window:set-pet-size', scale),
   pickImages: (count) => ipcRenderer.invoke('dialog:read-images', count),
+  listVoicePacks: () => ipcRenderer.invoke('voice:list'),
+  importVoicePack: () => ipcRenderer.invoke('voice:import'),
 })

@@ -20,6 +20,25 @@ const MIME = {
   '.wasm': 'application/wasm',
   '.task': 'application/octet-stream',
   '.woff2': 'font/woff2',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+}
+
+function serveFile(rootDir, relative, res) {
+  if (!rootDir) return send(res, 404, { error: 'not found' })
+  const root = path.resolve(rootDir)
+  const resolved = path.resolve(root, decodeURIComponent(relative))
+  if (!resolved.startsWith(root + path.sep)) return send(res, 403, { error: 'forbidden' })
+  if (!fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
+    return send(res, 404, { error: 'not found' })
+  }
+  res.writeHead(200, {
+    'content-type': MIME[path.extname(resolved).toLowerCase()] ?? 'application/octet-stream',
+    'cache-control': 'no-cache',
+  })
+  fs.createReadStream(resolved).pipe(res)
 }
 
 function serveStatic(webDir, pathname, res) {
@@ -148,7 +167,7 @@ function applyEvent({ store, eventsFile, body }) {
   return store.get().pet
 }
 
-function startApi({ store, petsDir, token, version, eventsFile, webDir, logger = console }) {
+function startApi({ store, petsDir, token, version, eventsFile, webDir, voiceDir, logger = console }) {
   const route = async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1')
     const pathname = url.pathname
@@ -160,6 +179,10 @@ function startApi({ store, petsDir, token, version, eventsFile, webDir, logger =
         'access-control-allow-methods': 'GET, PUT, POST, DELETE, OPTIONS',
       })
       return res.end()
+    }
+
+    if (req.method === 'GET' && pathname.startsWith('/voicepacks/')) {
+      return serveFile(voiceDir, pathname.slice('/voicepacks/'.length), res)
     }
 
     if (req.method === 'GET' && !pathname.startsWith('/api/')) {

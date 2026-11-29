@@ -21,7 +21,8 @@ const FALLBACK_SETTINGS: PetSettings = {
   port: 47821,
   activePet: 'mochi',
   features: { emotion: true, memory: true, growth: false },
-  desktop: { size: 1, sound: true, vibration: false },
+  desktop: { size: 1, sound: true, vibration: false, autoPlay: true, autoPlayMs: 6500 },
+  voice: { enabled: true, volume: 0.6, packId: 'chime' },
   mapping: {},
   customPet: null,
   gesture: { minConfidence: 0.6, stableFrames: 5, cooldownMs: 3000 },
@@ -85,7 +86,7 @@ export default function MainApp() {
   const patch = useCallback(
     async (partial: Partial<PetSettings>) => {
       if (!window.petApi) {
-        notify('请在桌面应用里修改设置')
+        notify('当前是界面预览，设置不会保存')
         return
       }
       try {
@@ -172,10 +173,10 @@ export default function MainApp() {
   }
 
   return (
-    <div className="g">
+    <div className="g" data-preview={!window.petApi || undefined}>
       {!window.petApi && (
         <div className="g-preview-banner">
-          预览模式 · 这里只用于看界面，设置不会保存。请在桌面应用窗口里操作。
+          预览模式 · 这里只用于看界面，设置不会保存。请在桌面应用窗口里操作（托盘图标 → 管理界面）。
         </div>
       )}
       <header className="g-top">

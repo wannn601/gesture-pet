@@ -8,6 +8,13 @@ const DEFAULTS = {
     size: 1,
     sound: true,
     vibration: false,
+    autoPlay: true,
+    autoPlayMs: 6500,
+  },
+  voice: {
+    enabled: true,
+    volume: 0.6,
+    packId: 'chime',
   },
   mapping: {},
   customPet: null,

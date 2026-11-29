@@ -4,7 +4,8 @@ import { useGesture } from './gesture/useGesture'
 import { DebugPanel } from './components/DebugPanel'
 import { CrossfadeImage } from './components/CrossfadeImage'
 import { CrossfadeVideo } from './components/CrossfadeVideo'
-import { EMOTION_TO_STATE, GESTURE_LABELS, MOOD_LABEL, REACTIONS, STATE_TO_EMOTION, type Emotion, type GestureId, type PetSettings, type PetState, type PetStats } from './lib/types'
+import { BUILTIN_VOICE_PACKS, playSoundFile, playSynth, soundFor } from './lib/audio'
+import { EMOTION_TO_STATE, GESTURE_LABELS, MOOD_LABEL, REACTIONS, STATE_TO_EMOTION, type Emotion, type GestureId, type PetSettings, type PetStats, type VoicePack } from './lib/types'
 import { artSources, clipFor, clipsOf, getBuiltinPet, isVideoPet, petImage, petPoster, petVideo } from './lib/pets'
 import './styles.css'
 import './pet-window.css'
@@ -13,7 +14,8 @@ const FALLBACK_SETTINGS: PetSettings = {
   port: 47821,
   activePet: 'mochi',
   features: { emotion: true, memory: true, growth: false },
-  desktop: { size: 1, sound: true, vibration: false },
+  desktop: { size: 1, sound: true, vibration: false, autoPlay: true, autoPlayMs: 6500 },
+  voice: { enabled: true, volume: 0.6, packId: 'chime' },
   mapping: {},
   customPet: null,
   gesture: { minConfidence: 0.6, stableFrames: 5, cooldownMs: 3000 },
@@ -25,29 +27,6 @@ interface LogEntry {
   time: string
   gesture: string
   label: string
-}
-
-function playChime(state: PetState) {
-  try {
-    const ctx = new AudioContext()
-    void ctx.resume()
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    const base = state === 'happy' ? 660 : state === 'sleep' ? 300 : state === 'pet' ? 520 : 440
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(base, ctx.currentTime)
-    osc.frequency.exponentialRampToValueAtTime(base * 1.3, ctx.currentTime + 0.12)
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + 0.02)
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.26)
-    osc.connect(gain)
-    gain.connect(ctx.destination)
-    osc.start()
-    osc.stop(ctx.currentTime + 0.3)
-    osc.onended = () => ctx.close()
-  } catch {
-    /* audio not available */
-  }
 }
 
 export default function App() {
@@ -107,6 +86,7 @@ function PetApp({
   const [panelOpen, setPanelOpen] = useState(false)
   const [clickThrough, setClickThrough] = useState(false)
   const [shake, setShake] = useState(false)
+  const [voicePacks, setVoicePacks] = useState<VoicePack[]>(BUILTIN_VOICE_PACKS)
   const timerRef = useRef<number | null>(null)
   const ambientTimer = useRef<number | null>(null)
   const idRef = useRef(0)
@@ -115,6 +95,14 @@ function PetApp({
   useEffect(() => {
     machineRef.current.updateSettings(settings)
   }, [settings])
+
+  useEffect(() => {
+    if (!window.petApi) return
+    window.petApi
+      .listVoicePacks()
+      .then((result) => setVoicePacks([...BUILTIN_VOICE_PACKS, ...result.packs]))
+      .catch(() => {})
+  }, [settings.voice.packId])
 
   const onGesture = useCallback(
     (gesture: GestureId, confidence: number) => {
@@ -137,7 +125,12 @@ function PetApp({
       )
 
       const feedbackState = mapped ?? EMOTION_TO_STATE[nextView.emotion]
-      if (settings.desktop?.sound) playChime(feedbackState)
+      if (settings.desktop?.sound && settings.voice?.enabled) {
+        const pack = voicePacks.find((p) => p.id === settings.voice.packId)
+        const url = soundFor(pack, feedbackState)
+        if (url) playSoundFile(url, settings.voice.volume)
+        else playSynth(feedbackState, settings.voice.packId, settings.voice.volume)
+      }
       if (settings.desktop?.vibration) {
         setShake(true)
         window.setTimeout(() => setShake(false), 420)
@@ -172,7 +165,7 @@ function PetApp({
         }))
       }
     },
-    [settings.features.growth, settings.mapping, settings.desktop.sound, settings.desktop.vibration],
+    [settings.features.growth, settings.mapping, settings.desktop.sound, settings.desktop.vibration, settings.voice, voicePacks],
   )
 
   const gesture = useGesture(settings, onGesture)
@@ -188,6 +181,10 @@ function PetApp({
 
   // Gentle auto-play: keep the poses flowing like a looped animation when idle.
   useEffect(() => {
+    if (!settings.desktop?.autoPlay) {
+      setAmbient('idle')
+      return
+    }
     const clips = clipsOf(activePet)
     const sequence: Emotion[] =
       activePet === 'custom'
@@ -200,11 +197,11 @@ function PetApp({
       if (machineRef.current.current().gesture) return
       index = (index + 1) % sequence.length
       setAmbient(sequence[index])
-    }, 6500)
+    }, settings.desktop.autoPlayMs ?? 6500)
     return () => {
       if (ambientTimer.current) window.clearInterval(ambientTimer.current)
     }
-  }, [activePet])
+  }, [activePet, settings.desktop.autoPlay, settings.desktop.autoPlayMs])
 
   useEffect(() => {
     if (!window.petApi) return
