@@ -211,7 +211,7 @@ function PetApp({
             <button title="调试面板" onClick={() => setPanelOpen((v) => !v)}>
               ⚙
             </button>
-            <button title="退出" onClick={() => window.petApi?.quit()}>
+            <button title="隐藏到托盘" onClick={() => window.petApi?.close()}>
               ✕
             </button>
           </div>

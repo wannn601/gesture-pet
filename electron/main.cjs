@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, globalShortcut, Menu, shell, session, dialog } = require('electron')
+const { app, BrowserWindow, ipcMain, globalShortcut, Menu, shell, session, dialog, Tray, nativeImage } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 const crypto = require('node:crypto')
@@ -16,6 +16,8 @@ let store = null
 let eventsFile = null
 let petsDir = null
 let clickThrough = false
+let tray = null
+let isQuitting = false
 
 const baseUrl = () => (isDev ? DEV_URL : `http://127.0.0.1:${api.port}`)
 
@@ -53,7 +55,12 @@ function createPetWindow() {
   hardenWindow(petWin)
   petWin.once('ready-to-show', () => petWin.show())
   petWin.loadURL(`${baseUrl()}/?window=pet`)
-  petWin.on('close', () => console.log('[gesture-pet] pet window closing'))
+  petWin.on('close', (event) => {
+    if (isQuitting) return
+    event.preventDefault()
+    petWin.hide()
+    console.log('[gesture-pet] pet window hidden (close to tray)')
+  })
   petWin.on('closed', () => {
     console.log('[gesture-pet] pet window closed')
     petWin = null
@@ -69,6 +76,7 @@ function createMainWindow() {
     frame: false,
     backgroundColor: '#f7f3ee',
     show: false,
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: webPreferences(),
   })
 
@@ -78,7 +86,12 @@ function createMainWindow() {
     mainWin.focus()
   })
   mainWin.loadURL(`${baseUrl()}/?window=main`)
-  mainWin.on('close', () => console.log('[gesture-pet] main window closing'))
+  mainWin.on('close', (event) => {
+    if (isQuitting) return
+    event.preventDefault()
+    mainWin.hide()
+    console.log('[gesture-pet] main window hidden (close to tray)')
+  })
   mainWin.on('closed', () => {
     console.log('[gesture-pet] main window closed')
     mainWin = null
@@ -90,6 +103,78 @@ function toggleClickThrough(force) {
   clickThrough = typeof force === 'boolean' ? force : !clickThrough
   petWin.setIgnoreMouseEvents(clickThrough, { forward: true })
   petWin.webContents.send('window:click-through', clickThrough)
+  updateTrayMenu()
+}
+
+function showPetWindow() {
+  if (!petWin) {
+    createPetWindow()
+    return
+  }
+  petWin.show()
+  petWin.focus()
+}
+
+function showMainWindow() {
+  if (!mainWin) {
+    createMainWindow()
+    return
+  }
+  mainWin.show()
+  mainWin.focus()
+}
+
+function setAutoLaunch(enabled) {
+  const options = { openAtLogin: enabled }
+  if (!app.isPackaged) {
+    // In dev, register electron.exe plus the app directory instead of the exe alone.
+    options.path = process.execPath
+    options.args = [app.getAppPath()]
+  }
+  app.setLoginItemSettings(options)
+}
+
+function updateTrayMenu() {
+  if (!tray) return
+  const autoLaunch = app.getLoginItemSettings().openAtLogin
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: '显示桌宠', click: () => showPetWindow() },
+      { label: '管理界面', click: () => showMainWindow() },
+      { type: 'separator' },
+      {
+        label: '点击穿透',
+        type: 'checkbox',
+        checked: clickThrough,
+        click: () => toggleClickThrough(),
+      },
+      {
+        label: '开机自启',
+        type: 'checkbox',
+        checked: autoLaunch,
+        click: (item) => {
+          setAutoLaunch(item.checked)
+          updateTrayMenu()
+        },
+      },
+      { type: 'separator' },
+      {
+        label: '退出',
+        click: () => {
+          isQuitting = true
+          app.quit()
+        },
+      },
+    ]),
+  )
+}
+
+function createTray() {
+  const icon = nativeImage.createFromPath(path.join(__dirname, '..', 'build', 'tray.png'))
+  tray = new Tray(icon)
+  tray.setToolTip(`Gesture Pet ${app.getVersion()}`)
+  tray.on('click', () => showPetWindow())
+  updateTrayMenu()
 }
 
 function petSummaries() {
@@ -131,9 +216,13 @@ async function bootstrap() {
   registerIpc()
   createPetWindow()
   createMainWindow()
+  createTray()
 
   globalShortcut.register('Control+Alt+P', () => toggleClickThrough())
-  globalShortcut.register('Control+Alt+Q', () => app.quit())
+  globalShortcut.register('Control+Alt+Q', () => {
+    isQuitting = true
+    app.quit()
+  })
 }
 
 function registerIpc() {
@@ -155,7 +244,10 @@ function registerIpc() {
     platform: process.platform,
   }))
 
-  ipcMain.handle('window:quit', () => app.quit())
+  ipcMain.handle('window:quit', () => {
+    isQuitting = true
+    app.quit()
+  })
   ipcMain.handle('window:click-through', (_event, value) => {
     toggleClickThrough(Boolean(value))
     return clickThrough
@@ -245,11 +337,13 @@ if (!gotLock) {
   })
 
   app.on('window-all-closed', () => {
-    console.log('[gesture-pet] all windows closed, quitting')
+    if (!isQuitting) return
+    console.log('[gesture-pet] all windows closed while quitting')
     app.quit()
   })
 
   app.on('before-quit', () => {
+    isQuitting = true
     console.log('[gesture-pet] before-quit')
   })
 
