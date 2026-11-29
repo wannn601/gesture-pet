@@ -137,7 +137,7 @@ function PetApp({
   )
 
   const gesture = useGesture(settings, onGesture)
-  const { videoRef, status, error, current, hands, fps, openness, start, stop } = gesture
+  const { videoRef, status, error, current, hands, fps, openness, features, start, stop } = gesture
 
   useEffect(() => {
     start()
@@ -261,6 +261,7 @@ function PetApp({
             error={error}
             current={current}
             hands={hands}
+            features={features}
             clickThrough={clickThrough}
             log={log}
             onStart={start}

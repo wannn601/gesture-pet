@@ -6,6 +6,12 @@ export type GestureId =
   | 'Thumb_Up'
   | 'Thumb_Down'
   | 'Pointing_Up'
+  | 'Pinch'
+  | 'OK'
+  | 'One'
+  | 'Two'
+  | 'Three'
+  | 'Rock'
 
 export type Emotion =
   | 'idle'
@@ -53,6 +59,12 @@ export const GESTURE_LABELS: Record<GestureId, string> = {
   Thumb_Up: '点赞',
   Thumb_Down: '点踩',
   Pointing_Up: '指向',
+  Pinch: '捏合',
+  OK: 'OK',
+  One: '数字一',
+  Two: '数字二',
+  Three: '数字三',
+  Rock: '摇滚',
 }
 
 export const REACTIONS: Record<GestureId, Reaction> = {
@@ -63,6 +75,12 @@ export const REACTIONS: Record<GestureId, Reaction> = {
   Thumb_Up: { emotion: 'happy', overlay: 'sparkle', label: '被夸了', affectionDelta: 4, countsForGrowth: true, durationMs: 3000 },
   Thumb_Down: { emotion: 'sad', overlay: 'tear', label: '好委屈', affectionDelta: -4, countsForGrowth: true, durationMs: 3000 },
   Pointing_Up: { emotion: 'curious', overlay: 'note', label: '在看什么', affectionDelta: 1, countsForGrowth: true, durationMs: 2500 },
+  Pinch: { emotion: 'curious', overlay: 'none', label: '凑近看看', affectionDelta: 2, countsForGrowth: true, durationMs: 2500 },
+  OK: { emotion: 'happy', overlay: 'sparkle', label: '收到', affectionDelta: 3, countsForGrowth: true, durationMs: 2800 },
+  One: { emotion: 'curious', overlay: 'none', label: '第一', affectionDelta: 1, countsForGrowth: true, durationMs: 2200 },
+  Two: { emotion: 'play', overlay: 'note', label: '比个二', affectionDelta: 2, countsForGrowth: true, durationMs: 2600 },
+  Three: { emotion: 'greet', overlay: 'sparkle', label: '三', affectionDelta: 2, countsForGrowth: true, durationMs: 2600 },
+  Rock: { emotion: 'play', overlay: 'sparkle', label: '摇滚', affectionDelta: 3, countsForGrowth: true, durationMs: 2800 },
 }
 
 export interface FeatureToggles {

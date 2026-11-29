@@ -428,3 +428,35 @@
 .pw-sheet .error-text {
   color: #b4463e;
 }
+
+.finger-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.finger {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(29, 28, 25, 0.18);
+  font-size: 8px;
+  color: #a09a90;
+}
+
+.finger[data-on='true'] {
+  background: rgba(29, 28, 25, 0.78);
+  border-color: rgba(29, 28, 25, 0.78);
+  color: #f6f4ef;
+}
+
+.pinch-value {
+  margin-left: 4px;
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  color: #8f8b82;
+  font-variant-numeric: tabular-nums;
+}

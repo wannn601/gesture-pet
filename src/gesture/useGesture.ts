@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FilesetResolver, GestureRecognizer } from '@mediapipe/tasks-vision'
 import type { GestureId, PetSettings } from '../lib/types'
+import { extractFeatures, type HandFeatures } from './features'
+import { classifyStatic } from './static'
 
 export type GestureStatus = 'idle' | 'loading' | 'running' | 'error'
 
@@ -9,7 +11,8 @@ export interface DetectedGesture {
   confidence: number
 }
 
-const KNOWN: GestureId[] = [
+/** Categories MediaPipe's model can return; used as a fallback. */
+const MP_GESTURES = [
   'Open_Palm',
   'Closed_Fist',
   'ILoveYou',
@@ -17,22 +20,15 @@ const KNOWN: GestureId[] = [
   'Thumb_Up',
   'Thumb_Down',
   'Pointing_Up',
-]
+] as const
+
+type MpGesture = (typeof MP_GESTURES)[number]
 
 const DETECT_INTERVAL_MS = 66 // ~15 fps is plenty for gestures
 const NONE = 'None'
 
-function isGestureId(name: string): name is GestureId {
-  return (KNOWN as string[]).includes(name)
-}
-
-/** 0 = closed fist, 1 = fingers fully spread. Drives the continuous "push in". */
-function handOpenness(landmarks: Array<{ x: number; y: number }>): number {
-  const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
-  const palm = dist(landmarks[0], landmarks[9]) || 1e-6
-  const tips = [4, 8, 12, 16, 20]
-  const avg = tips.reduce((sum, i) => sum + dist(landmarks[0], landmarks[i]), 0) / tips.length
-  return Math.min(1, Math.max(0, (avg / palm - 1.25) / 0.75))
+function isMpGesture(name: string): name is MpGesture {
+  return (MP_GESTURES as readonly string[]).includes(name)
 }
 
 export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId, confidence: number) => void) {
@@ -45,6 +41,7 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
   const lastVideoTimeRef = useRef(-1)
   const bufferRef = useRef<string[]>([])
   const lastEmitRef = useRef(0)
+  const lastFeaturesAtRef = useRef(0)
   const genRef = useRef(0)
 
   const settingsRef = useRef(settings)
@@ -58,6 +55,7 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
   const [hands, setHands] = useState(0)
   const [fps, setFps] = useState(0)
   const [openness, setOpenness] = useState(0)
+  const [features, setFeatures] = useState<HandFeatures | null>(null)
 
   const stop = useCallback(() => {
     genRef.current += 1
@@ -74,6 +72,7 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
     setHands(0)
     setFps(0)
     setOpenness(0)
+    setFeatures(null)
   }, [])
 
   const start = useCallback(async () => {
@@ -146,36 +145,57 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
         setHands(handCount)
 
         const landmarks = result.landmarks?.[0]
+        let nextFeatures: HandFeatures | null = null
+        let detected: GestureId | null = null
+        let confidence = 0
+
         if (landmarks && landmarks.length >= 21) {
-          const next = handOpenness(landmarks)
-          setOpenness((prev) => (Math.abs(prev - next) > 0.04 ? next : prev))
+          nextFeatures = extractFeatures(landmarks)
+          const custom = classifyStatic(nextFeatures)
+          if (custom.gesture) {
+            detected = custom.gesture
+            confidence = custom.confidence
+          }
+          const nextOpenness = nextFeatures.openness
+          setOpenness((prev) => (Math.abs(prev - nextOpenness) > 0.04 ? nextOpenness : prev))
         } else {
           setOpenness(0)
         }
 
-        const category = result.gestures?.[0]?.[0]
-        const name = category?.categoryName ?? NONE
-        const score = category?.score ?? 0
+        if (!detected) {
+          const category = result.gestures?.[0]?.[0]
+          const name = category?.categoryName ?? NONE
+          const score = category?.score ?? 0
+          if (isMpGesture(name) && score >= settingsRef.current.gesture.minConfidence) {
+            detected = name
+            confidence = score
+          }
+        }
 
-        if (isGestureId(name) && score >= settingsRef.current.gesture.minConfidence) {
-          setCurrent({ gesture: name, confidence: score })
+        if (now - lastFeaturesAtRef.current > 160) {
+          lastFeaturesAtRef.current = now
+          setFeatures(nextFeatures)
+        }
+
+        if (detected) {
+          setCurrent({ gesture: detected, confidence })
         } else {
           setCurrent(null)
         }
 
         // Debounce: require N consecutive identical detections.
         const buffer = bufferRef.current
-        buffer.push(isGestureId(name) && score >= settingsRef.current.gesture.minConfidence ? name : NONE)
+        buffer.push(detected ?? NONE)
         if (buffer.length > settingsRef.current.gesture.stableFrames) buffer.shift()
 
         const stable = settingsRef.current.gesture.stableFrames
         if (buffer.length === stable) {
           const first = buffer[0]
           const allSame = first !== NONE && buffer.every((g) => g === first)
-          if (allSame && now - lastEmitRef.current > 600 && isGestureId(first)) {
+          if (allSame && now - lastEmitRef.current > 600) {
             lastEmitRef.current = now
             bufferRef.current = []
-            callbackRef.current(first, score)
+            callbackRef.current(first as GestureId, confidence)
           }
         }
 
@@ -205,5 +225,5 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
     return () => stop()
   }, [stop])
 
-  return { videoRef, status, error, current, hands, fps, openness, start, stop }
+  return { videoRef, status, error, current, hands, fps, openness, features, start, stop }
 }

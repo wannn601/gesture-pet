@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { GESTURE_LABELS, type FeatureToggles, type GestureId, type PetSettings, type PetStats } from '../lib/types'
 import type { DetectedGesture, GestureStatus } from '../gesture/useGesture'
+import type { HandFeatures } from '../gesture/features'
 
 interface LogEntry {
   id: number
@@ -21,6 +22,7 @@ interface DebugPanelProps {
   error: string | null
   current: DetectedGesture | null
   hands: number
+  features: HandFeatures | null
   clickThrough: boolean
   log: LogEntry[]
   onStart: () => void
@@ -30,7 +32,17 @@ interface DebugPanelProps {
   onTest: (gesture: GestureId) => void
 }
 
-const TEST_GESTURES: GestureId[] = ['Open_Palm', 'ILoveYou', 'Closed_Fist', 'Victory', 'Pointing_Up']
+const TEST_GESTURES: GestureId[] = [
+  'Open_Palm',
+  'ILoveYou',
+  'Closed_Fist',
+  'One',
+  'Two',
+  'Three',
+  'Pinch',
+  'OK',
+  'Rock',
+]
 
 function CameraMirror({ source }: { source: React.RefObject<HTMLVideoElement | null> }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -59,7 +71,7 @@ function CameraMirror({ source }: { source: React.RefObject<HTMLVideoElement | n
 }
 
 export function DebugPanel(props: DebugPanelProps) {
-  const { settings, port, stats, level, into, need, videoRef, status, error, current, hands, log } = props
+  const { settings, port, stats, level, into, need, videoRef, status, error, current, hands, features, log } = props
 
   return (
     <section className="panel">
@@ -78,6 +90,16 @@ export function DebugPanel(props: DebugPanelProps) {
           <span>
             {current ? `${GESTURE_LABELS[current.gesture]} ${Math.round(current.confidence * 100)}%` : '未识别'}
           </span>
+          {features && (
+            <div className="finger-row">
+              {(['thumb', 'index', 'middle', 'ring', 'pinky'] as const).map((finger, index) => (
+                <span key={finger} className="finger" data-on={features.extended[finger]}>
+                  {['拇', '食', '中', '无', '小'][index]}
+                </span>
+              ))}
+              <span className="pinch-value">捏合 {features.pinchRatio.toFixed(2)}</span>
+            </div>
+          )}
           {error && <span className="error-text">{error}</span>}
           <div className="row-btns">
             <button className="btn" onClick={props.onStart} disabled={status === 'running' || status === 'loading'}>
