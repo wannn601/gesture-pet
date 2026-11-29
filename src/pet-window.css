@@ -81,6 +81,22 @@
   animation: pw-video-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.pw-drift {
+  position: absolute;
+  inset: 0;
+  animation: pw-drift 10.4s ease-in-out infinite;
+}
+
+@keyframes pw-drift {
+  0%,
+  100% {
+    transform: scale(1) translateX(0);
+  }
+  50% {
+    transform: scale(1.015) translateX(-1px);
+  }
+}
+
 @keyframes pw-video-in {
   from {
     opacity: 0.3;

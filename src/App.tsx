@@ -81,7 +81,6 @@ function PetApp({
   const [clickThrough, setClickThrough] = useState(false)
   const timerRef = useRef<number | null>(null)
   const ambientTimer = useRef<number | null>(null)
-  const ambientClear = useRef<number | null>(null)
   const idRef = useRef(0)
 
   useEffect(() => {
@@ -145,20 +144,18 @@ function PetApp({
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current)
       if (ambientTimer.current) window.clearInterval(ambientTimer.current)
-      if (ambientClear.current) window.clearTimeout(ambientClear.current)
     }
   }, [start])
 
-  // Little idle behaviours so the new poses actually show up.
+  // Gentle auto-play: keep the poses flowing like a looped animation when idle.
   useEffect(() => {
-    const pool: Emotion[] = ['greet', 'eat', 'hide', 'sleepy', 'idle']
+    const sequence: Emotion[] = ['idle', 'curious', 'greet', 'play', 'happy', 'love', 'sleepy', 'eat', 'hide']
+    let index = 0
     ambientTimer.current = window.setInterval(() => {
       if (machineRef.current.current().gesture) return
-      const pick = pool[Math.floor(Math.random() * pool.length)]
-      setAmbient(pick)
-      if (ambientClear.current) window.clearTimeout(ambientClear.current)
-      ambientClear.current = window.setTimeout(() => setAmbient('idle'), 7000)
-    }, 32000)
+      index = (index + 1) % sequence.length
+      setAmbient(sequence[index])
+    }, 4600)
     return () => {
       if (ambientTimer.current) window.clearInterval(ambientTimer.current)
     }
@@ -213,19 +210,21 @@ function PetApp({
 
         <figure className="pw-figure">
           <div className="pw-scale" style={{ '--open': openness } as CSSProperties}>
-            {videoPet ? (
-              <video
-                className="pw-video"
-                src={petVideo(activePet)}
-                poster={petPoster(activePet)}
-                autoPlay
-                loop
-                muted
-                playsInline
-              />
-            ) : (
-              <CrossfadeImage src={petImage(activePet, emotion)} alt={moodText} sources={artSources(activePet)} />
-            )}
+            <div className="pw-drift">
+              {videoPet ? (
+                <video
+                  className="pw-video"
+                  src={petVideo(activePet)}
+                  poster={petPoster(activePet)}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                />
+              ) : (
+                <CrossfadeImage src={petImage(activePet, emotion)} alt={moodText} sources={artSources(activePet)} />
+              )}
+            </div>
           </div>
         </figure>
 
