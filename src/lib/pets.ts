@@ -36,6 +36,8 @@ export const PET_CLIPS: Record<string, Partial<Record<Emotion, string>>> = {
     greet: 'greet',
     sleepy: 'sleepy',
     eat: 'eat',
+    play: 'play',
+    hide: 'hide',
   },
   tangerine: {
     idle: 'idle',
@@ -58,11 +60,9 @@ export function clipsOf(id?: string | null): Emotion[] {
 /** Nearest available clip when a pet has no exact match for an emotion. */
 const CLIP_FALLBACK: Partial<Record<Emotion, Emotion>> = {
   happy: 'greet',
-  play: 'greet',
   love: 'curious',
-  scared: 'idle',
-  sad: 'idle',
-  hide: 'idle',
+  scared: 'hide',
+  sad: 'hide',
 }
 
 export function clipFor(id: string | null | undefined, mood: Emotion): string {
@@ -72,14 +72,12 @@ export function clipFor(id: string | null | undefined, mood: Emotion): string {
 
 export function petImage(id: string | null | undefined, mood: Emotion): string {
   const pet = getBuiltinPet(id).id
-  if (pet === 'tangerine') return `${BASE}pets/tangerine/poster.jpg`
-  return `${BASE}pets/mochi/${clipFor(id, mood)}.jpg`
+  return `${BASE}pets/${pet}/${clipFor(id, mood)}.jpg`
 }
 
 export function petVideo(id: string | null | undefined, mood: Emotion = 'idle'): string {
   const pet = getBuiltinPet(id).id
-  if (pet === 'tangerine') return `${BASE}pets/tangerine/loop.mp4`
-  return `${BASE}pets/mochi/${clipFor(id, mood)}.mp4`
+  return `${BASE}pets/${pet}/${clipFor(id, mood)}.mp4`
 }
 
 export function petPoster(id?: string | null, mood: Emotion = 'idle'): string {

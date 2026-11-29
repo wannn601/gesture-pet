@@ -1188,3 +1188,13 @@
   justify-content: flex-end;
   max-width: 360px;
 }
+
+.g-strip--chips {
+  gap: 14px;
+}
+
+.g-strip--chips .g-chip {
+  white-space: nowrap;
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+}
