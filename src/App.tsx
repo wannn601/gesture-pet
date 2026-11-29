@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { PetMachine, levelFromExp, type MachineView } from './pet/machine'
 import { useGesture } from './gesture/useGesture'
 import { DebugPanel } from './components/DebugPanel'
+import { Calibration } from './components/Calibration'
 import { CrossfadeImage } from './components/CrossfadeImage'
 import { CrossfadeVideo } from './components/CrossfadeVideo'
 import { BUILTIN_VOICE_PACKS, playSoundFile, playSynth, soundFor } from './lib/audio'
@@ -86,6 +87,7 @@ function PetApp({
   const [panelOpen, setPanelOpen] = useState(false)
   const [clickThrough, setClickThrough] = useState(false)
   const [shake, setShake] = useState(false)
+  const [calibrating, setCalibrating] = useState(false)
   const [voicePacks, setVoicePacks] = useState<VoicePack[]>(BUILTIN_VOICE_PACKS)
   const timerRef = useRef<number | null>(null)
   const ambientTimer = useRef<number | null>(null)
@@ -209,6 +211,11 @@ function PetApp({
   }, [])
 
   useEffect(() => {
+    if (!window.petApi) return
+    return window.petApi.onCalibrationStart(() => setCalibrating(true))
+  }, [])
+
+  useEffect(() => {
     if (!panelOpen) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setPanelOpen(false)
@@ -300,7 +307,7 @@ function PetApp({
         </footer>
       </div>
 
-      {panelOpen && (
+      {panelOpen && !calibrating && (
         <div className="pw-sheet" onClick={(e) => e.stopPropagation()}>
           <button className="pw-sheet-close" title="收起控制台（Esc）" onClick={() => setPanelOpen(false)}>
             ✕
@@ -327,6 +334,19 @@ function PetApp({
             onClose={() => setPanelOpen(false)}
           />
         </div>
+      )}
+
+      {calibrating && (
+        <Calibration
+          features={features}
+          onCancel={() => setCalibrating(false)}
+          onSave={(calibration) => {
+            const next = { ...settings, gesture: { ...settings.gesture, calibration } }
+            onSettings(next)
+            window.petApi?.setSettings({ gesture: next.gesture }).catch(() => {})
+            setCalibrating(false)
+          }}
+        />
       )}
 
       {clickThrough && <div className="pw-toast">穿透模式 · Ctrl+Alt+P 退出</div>}

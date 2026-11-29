@@ -424,7 +424,7 @@ function PetPage({
           本地推理 · 画面不会离开这台设备
         </span>
         <div className="g-bottom-actions">
-          <button onClick={() => notify('手势校准将在 M2 提供')}>校准手势</button>
+          <button onClick={() => window.petApi?.startCalibration()}>校准手势</button>
           <button onClick={onPlay}>播放互动</button>
           <button onClick={onBack}>回到桌面</button>
           {info?.port ? <span className="g-port">:{info.port}</span> : null}

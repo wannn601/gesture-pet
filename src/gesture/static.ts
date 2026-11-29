@@ -9,16 +9,17 @@ export interface StaticResult {
 
 const count = (values: boolean[]) => values.filter(Boolean).length
 
-/**
- * Rule based classifier on top of the 21 landmarks. Order matters:
- * pinch/OK first (they also curl the index), then rock, then the simple
- * finger-count poses. Anything ambiguous returns null so the caller can fall
- * back to MediaPipe's built-in categories.
- */
-export function classifyStatic(features: HandFeatures): StaticResult {
+export interface StaticThresholds {
+  pinch: number
+  reach: number
+}
+
+const DEFAULT_THRESHOLDS: StaticThresholds = { pinch: 0.34, reach: 0.95 }
+
+export function classifyStatic(features: HandFeatures, thresholds: StaticThresholds = DEFAULT_THRESHOLDS): StaticResult {
   const { extended: e, pinchRatio, indexReach } = features
 
-  const pinch = pinchRatio < 0.34 && indexReach > 0.95 && features.angles.index > 120
+  const pinch = pinchRatio < thresholds.pinch && indexReach > thresholds.reach && features.angles.index > 120
   if (pinch) {
     if (e.middle && e.ring && e.pinky) {
       return { gesture: 'OK', confidence: 0.94, note: 'pinch + 3 straight' }

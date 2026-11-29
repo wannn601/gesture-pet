@@ -314,6 +314,23 @@ export function DesktopPage({ settings, onPatch, notify }: DesktopPageProps) {
         </div>
         <div className="g-row">
           <div className="g-row-label">
+            <b>手势校准</b>
+            <em>按提示做 3 个动作，适配你的手型和镜头</em>
+          </div>
+          <div className="g-row-control">
+            <button
+              className="g-link"
+              onClick={() => {
+                window.petApi?.startCalibration()
+                notify('已发送到桌宠窗口')
+              }}
+            >
+              开始校准
+            </button>
+          </div>
+        </div>
+        <div className="g-row">
+          <div className="g-row-label">
             <b>自定义宠物</b>
             <em>上传 4 张图：待机、被抚摸、开心、睡觉</em>
           </div>

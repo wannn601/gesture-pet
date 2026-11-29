@@ -40,13 +40,11 @@ const jointAngle = (a: Landmark, b: Landmark, c: Landmark) => {
   return (Math.acos(Math.min(1, Math.max(-1, dot / len))) * 180) / Math.PI
 }
 
-const STRAIGHT = 150
-
 /**
  * MediaPipe hand landmark indices:
  * 0 wrist, thumb 1-4, index 5-8, middle 9-12, ring 13-16, pinky 17-20.
  */
-export function extractFeatures(landmarks: Landmark[]): HandFeatures {
+export function extractFeatures(landmarks: Landmark[], straightThreshold = 150): HandFeatures {
   const angle = {
     thumb: jointAngle(landmarks[2], landmarks[3], landmarks[4]),
     index: jointAngle(landmarks[5], landmarks[6], landmarks[8]),
@@ -57,10 +55,10 @@ export function extractFeatures(landmarks: Landmark[]): HandFeatures {
 
   const extended: Record<FingerName, boolean> = {
     thumb: angle.thumb > 150,
-    index: angle.index > STRAIGHT,
-    middle: angle.middle > STRAIGHT,
-    ring: angle.ring > STRAIGHT,
-    pinky: angle.pinky > STRAIGHT,
+    index: angle.index > straightThreshold,
+    middle: angle.middle > straightThreshold,
+    ring: angle.ring > straightThreshold,
+    pinky: angle.pinky > straightThreshold,
   }
 
   const palmWidth = Math.max(

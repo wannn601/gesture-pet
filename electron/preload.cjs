@@ -37,4 +37,10 @@ contextBridge.exposeInMainWorld('petApi', {
   pickImages: (count) => ipcRenderer.invoke('dialog:read-images', count),
   listVoicePacks: () => ipcRenderer.invoke('voice:list'),
   importVoicePack: () => ipcRenderer.invoke('voice:import'),
+  startCalibration: () => ipcRenderer.invoke('calibration:start'),
+  onCalibrationStart: (listener) => {
+    const handler = () => listener()
+    ipcRenderer.on('calibration:start', handler)
+    return () => ipcRenderer.removeListener('calibration:start', handler)
+  },
 })

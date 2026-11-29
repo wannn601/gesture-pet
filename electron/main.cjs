@@ -395,6 +395,14 @@ function registerIpc() {
 
   ipcMain.handle('voice:list', () => ({ packs: voicePacks() }))
 
+  ipcMain.handle('calibration:start', () => {
+    if (!petWin) createPetWindow()
+    if (petWin) {
+      petWin.show()
+      petWin.focus()
+      petWin.webContents.send('calibration:start')
+    }
+  })
   ipcMain.handle('voice:import', async () => {
     const owner = BrowserWindow.getFocusedWindow() ?? mainWin ?? undefined
     const result = await dialog.showOpenDialog(owner, {

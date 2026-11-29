@@ -153,7 +153,8 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
         let confidence = 0
 
         if (landmarks && landmarks.length >= 21) {
-          nextFeatures = extractFeatures(landmarks)
+          const calibration = settingsRef.current.gesture.calibration
+          nextFeatures = extractFeatures(landmarks, calibration?.straight ?? 150)
           const palm = landmarks[9]
           samplesRef.current.push({
             t: now,
@@ -163,7 +164,10 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
           })
           if (samplesRef.current.length > 48) samplesRef.current.shift()
 
-          const custom = classifyStatic(nextFeatures)
+          const custom = classifyStatic(
+            nextFeatures,
+            calibration ? { pinch: calibration.pinch, reach: calibration.reach } : undefined,
+          )
           if (custom.gesture) {
             detected = custom.gesture
             confidence = custom.confidence

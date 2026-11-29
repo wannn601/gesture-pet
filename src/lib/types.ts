@@ -169,6 +169,12 @@ export interface CustomPet {
   states: Record<PetState, string>
 }
 
+export interface GestureCalibration {
+  straight: number
+  pinch: number
+  reach: number
+}
+
 export interface PetSettings {
   port: number
   activePet: string
@@ -177,6 +183,7 @@ export interface PetSettings {
     minConfidence: number
     stableFrames: number
     cooldownMs: number
+    calibration?: GestureCalibration | null
   }
   desktop: DesktopSettings
   voice: VoiceSettings
@@ -225,6 +232,8 @@ export interface Bridge {
   pickImages(count: number): Promise<{ canceled: boolean; images?: string[] }>
   listVoicePacks(): Promise<{ packs: VoicePack[] }>
   importVoicePack(): Promise<{ canceled: boolean; packs?: VoicePack[]; error?: string }>
+  startCalibration(): Promise<void>
+  onCalibrationStart(listener: () => void): () => void
 
   minimize(): Promise<void>
   toggleMaximize(): Promise<boolean>
