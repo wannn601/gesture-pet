@@ -26,6 +26,15 @@ function isGestureId(name: string): name is GestureId {
   return (KNOWN as string[]).includes(name)
 }
 
+/** 0 = closed fist, 1 = fingers fully spread. Drives the continuous "push in". */
+function handOpenness(landmarks: Array<{ x: number; y: number }>): number {
+  const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
+  const palm = dist(landmarks[0], landmarks[9]) || 1e-6
+  const tips = [4, 8, 12, 16, 20]
+  const avg = tips.reduce((sum, i) => sum + dist(landmarks[0], landmarks[i]), 0) / tips.length
+  return Math.min(1, Math.max(0, (avg / palm - 1.25) / 0.75))
+}
+
 export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId, confidence: number) => void) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const recognizerRef = useRef<GestureRecognizer | null>(null)
@@ -48,6 +57,7 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
   const [current, setCurrent] = useState<DetectedGesture | null>(null)
   const [hands, setHands] = useState(0)
   const [fps, setFps] = useState(0)
+  const [openness, setOpenness] = useState(0)
 
   const stop = useCallback(() => {
     genRef.current += 1
@@ -63,6 +73,7 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
     setCurrent(null)
     setHands(0)
     setFps(0)
+    setOpenness(0)
   }, [])
 
   const start = useCallback(async () => {
@@ -134,6 +145,14 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
         const handCount = result.landmarks?.length ?? 0
         setHands(handCount)
 
+        const landmarks = result.landmarks?.[0]
+        if (landmarks && landmarks.length >= 21) {
+          const next = handOpenness(landmarks)
+          setOpenness((prev) => (Math.abs(prev - next) > 0.04 ? next : prev))
+        } else {
+          setOpenness(0)
+        }
+
         const category = result.gestures?.[0]?.[0]
         const name = category?.categoryName ?? NONE
         const score = category?.score ?? 0
@@ -186,5 +205,5 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
     return () => stop()
   }, [stop])
 
-  return { videoRef, status, error, current, hands, fps, start, stop }
+  return { videoRef, status, error, current, hands, fps, openness, start, stop }
 }

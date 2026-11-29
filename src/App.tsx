@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { PetMachine, levelFromExp, type MachineView } from './pet/machine'
 import { useGesture } from './gesture/useGesture'
 import { DebugPanel } from './components/DebugPanel'
+import { CrossfadeImage } from './components/CrossfadeImage'
 import { GESTURE_LABELS, MOOD_LABEL, REACTIONS, type Emotion, type GestureId, type PetSettings, type PetStats } from './lib/types'
 import './styles.css'
 import './pet-window.css'
@@ -21,6 +22,9 @@ interface LogEntry {
 }
 
 const art = (mood: Emotion) => `${import.meta.env.BASE_URL}pets/mochi/${mood}.jpg`
+
+const ART_ORDER: Emotion[] = ['idle', 'greet', 'happy', 'love', 'play', 'curious', 'eat', 'hide', 'sleepy', 'sad', 'scared']
+const ART_SOURCES = ART_ORDER.map(art)
 
 export default function App() {
   const [settings, setSettings] = useState<PetSettings | null>(null)
@@ -131,7 +135,7 @@ function PetApp({
   )
 
   const gesture = useGesture(settings, onGesture)
-  const { videoRef, status, error, current, hands, fps, start, stop } = gesture
+  const { videoRef, status, error, current, hands, fps, openness, start, stop } = gesture
 
   useEffect(() => {
     start()
@@ -193,7 +197,9 @@ function PetApp({
         </header>
 
         <figure className="pw-figure">
-          <img key={emotion} src={art(emotion)} alt={moodText} draggable={false} />
+          <div className="pw-scale" style={{ '--open': openness } as CSSProperties}>
+            <CrossfadeImage src={art(emotion)} alt={moodText} sources={ART_SOURCES} />
+          </div>
         </figure>
 
         <footer className="pw-foot">

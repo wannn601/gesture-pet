@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { levelFromExp } from '../pet/machine'
 import { MOOD_LABEL, type AppInfo, type Emotion, type PetSettings, type PetSummary } from '../lib/types'
+import { CrossfadeImage } from '../components/CrossfadeImage'
 import './main.css'
 
 type Section = 'pet' | 'discover' | 'settings' | 'about'
@@ -22,6 +23,7 @@ const FALLBACK_SETTINGS: PetSettings = {
 }
 
 const art = (mood: Emotion) => `${import.meta.env.BASE_URL}pets/mochi/${mood}.jpg`
+const ART_SOURCES = ART_ORDER.map(art)
 
 export default function MainApp() {
   const [section, setSection] = useState<Section>('pet')
@@ -238,7 +240,9 @@ function PetPage({
 
         <div className="g-center">
           <figure className="g-figure">
-            <img key={mood} className="g-art" src={art(mood)} alt={MOOD_LABEL[mood]} draggable={false} />
+            <div className="g-art">
+              <CrossfadeImage src={art(mood)} alt={MOOD_LABEL[mood]} sources={ART_SOURCES} />
+            </div>
           </figure>
 
           <div className="g-strip" role="tablist" aria-label="表情预览">

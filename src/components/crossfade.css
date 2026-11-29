@@ -1,0 +1,70 @@
+@property --xf-r {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 12%;
+}
+
+.xf {
+  position: absolute;
+  inset: 0;
+}
+
+.xf img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* outgoing frame: drifts back and blurs */
+.xf-back {
+  animation: xf-back 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes xf-back {
+  from {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.01);
+    filter: blur(3px);
+  }
+}
+
+/* incoming frame: opens from the centre like a blooming flower */
+.xf-front {
+  --xf-r: 0%;
+  animation: xf-front 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+  -webkit-mask-image: radial-gradient(circle at 50% 47%, #000 var(--xf-r), transparent calc(var(--xf-r) + 22%));
+  mask-image: radial-gradient(circle at 50% 47%, #000 var(--xf-r), transparent calc(var(--xf-r) + 22%));
+}
+
+@keyframes xf-front {
+  from {
+    --xf-r: 6%;
+    opacity: 0.45;
+    transform: scale(1.035) translateY(4px);
+    filter: blur(4px);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    --xf-r: 132%;
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xf-back,
+  .xf-front {
+    animation: none;
+  }
+}
