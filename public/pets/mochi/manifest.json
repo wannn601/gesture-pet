@@ -1,0 +1,34 @@
+{
+  "spec": "petpack/1",
+  "id": "com.mochi.kitten",
+  "name": "麻薯",
+  "version": "1.0.0",
+  "author": "Wannn601",
+  "description": "一只橘白色的英短幼猫，8 种动作状态",
+  "license": "CC-BY-NC-4.0",
+  "engine": "sprite",
+  "entry": "idle.jpg",
+  "thumbnail": "idle.jpg",
+  "size": { "width": 1024, "height": 1024 },
+  "minAppVersion": "0.1.0",
+  "emotions": ["idle", "happy", "scared", "love", "play", "curious", "sad", "sleepy"],
+  "sprites": {
+    "idle": "idle.jpg",
+    "happy": "happy.jpg",
+    "scared": "scared.jpg",
+    "love": "love.jpg",
+    "play": "play.jpg",
+    "curious": "curious.jpg",
+    "sad": "sad.jpg",
+    "sleepy": "sleepy.jpg"
+  },
+  "gestures": {
+    "Open_Palm": { "reaction": "happy", "cooldown": 3000 },
+    "Closed_Fist": { "reaction": "scared", "cooldown": 4000 },
+    "ILoveYou": { "reaction": "love", "cooldown": 5000 },
+    "Victory": { "reaction": "play", "cooldown": 3500 },
+    "Thumb_Up": { "reaction": "happy", "cooldown": 3000 },
+    "Thumb_Down": { "reaction": "sad", "cooldown": 4000 },
+    "Pointing_Up": { "reaction": "curious", "cooldown": 3000 }
+  }
+}

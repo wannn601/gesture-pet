@@ -1,17 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Pet } from '../pet/Pet'
 import { levelFromExp } from '../pet/machine'
-import type { AppInfo, PetSettings, PetSummary } from '../lib/types'
+import type { AppInfo, Emotion, PetSettings, PetSummary } from '../lib/types'
 import './main.css'
 
-type Section = 'pets' | 'discover' | 'settings' | 'about'
+type Section = 'pet' | 'discover' | 'settings' | 'about'
 
-const NAV: Array<{ id: Section; label: string; icon: string }> = [
-  { id: 'pets', label: '我的宠物', icon: '🐾' },
-  { id: 'discover', label: '发现', icon: '✨' },
-  { id: 'settings', label: '设置', icon: '⚙' },
-  { id: 'about', label: '关于', icon: 'ℹ' },
+const TABS: Array<{ id: Section; label: string }> = [
+  { id: 'pet', label: '宠物' },
+  { id: 'discover', label: '发现' },
+  { id: 'settings', label: '设置' },
+  { id: 'about', label: '关于' },
 ]
+
+const ART_ORDER: Emotion[] = ['idle', 'happy', 'love', 'play', 'curious', 'sleepy', 'sad', 'scared']
+
+const MOOD_LABEL: Record<Emotion, string> = {
+  idle: '安静待着',
+  happy: '很开心',
+  scared: '被吓到',
+  love: '在撒娇',
+  play: '想玩',
+  curious: '好奇',
+  sad: '有点委屈',
+  sleepy: '想睡觉',
+}
 
 const FALLBACK_SETTINGS: PetSettings = {
   port: 47821,
@@ -20,19 +32,24 @@ const FALLBACK_SETTINGS: PetSettings = {
   pet: { name: '麻薯', affection: 50, energy: 80, exp: 0 },
 }
 
+const art = (mood: Emotion) => `${import.meta.env.BASE_URL}pets/mochi/${mood}.jpg`
+
 export default function MainApp() {
-  const [section, setSection] = useState<Section>('pets')
+  const [section, setSection] = useState<Section>('pet')
   const [settings, setSettings] = useState<PetSettings>(FALLBACK_SETTINGS)
   const [pets, setPets] = useState<PetSummary[]>([])
   const [info, setInfo] = useState<AppInfo | null>(null)
+  const [mood, setMood] = useState<Emotion>('idle')
   const [toast, setToast] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
+
   const toastTimer = useRef<number | null>(null)
+  const seqTimers = useRef<number[]>([])
 
   const notify = useCallback((message: string) => {
     setToast(message)
     if (toastTimer.current) window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setToast(null), 2400)
+    toastTimer.current = window.setTimeout(() => setToast(null), 2600)
   }, [])
 
   useEffect(() => {
@@ -62,6 +79,7 @@ export default function MainApp() {
     return () => {
       cancelled = true
       if (toastTimer.current) window.clearTimeout(toastTimer.current)
+      seqTimers.current.forEach((t) => window.clearTimeout(t))
     }
   }, [notify])
 
@@ -74,7 +92,6 @@ export default function MainApp() {
       try {
         const next = await window.petApi.setSettings(partial)
         setSettings(next)
-        notify('已保存')
       } catch (err) {
         notify(err instanceof Error ? err.message : String(err))
       }
@@ -91,7 +108,7 @@ export default function MainApp() {
       const res = await window.petApi.installPet()
       if (res.canceled) return
       if (res.pets) setPets(res.pets)
-      notify(`已安装 ${res.installed?.name ?? '宠物'}`)
+      notify(`已收下 ${res.installed?.name ?? '新宠物'}`)
     } catch (err) {
       notify(err instanceof Error ? err.message : String(err))
     }
@@ -103,13 +120,22 @@ export default function MainApp() {
       try {
         const res = await window.petApi.removePet(id)
         setPets(res.pets)
-        notify('已卸载')
+        notify('已经送走')
       } catch (err) {
         notify(err instanceof Error ? err.message : String(err))
       }
     },
     [notify],
   )
+
+  const playInteraction = useCallback(() => {
+    seqTimers.current.forEach((t) => window.clearTimeout(t))
+    seqTimers.current = []
+    const seq: Emotion[] = ['happy', 'love', 'play', 'idle']
+    seq.forEach((emotion, index) => {
+      seqTimers.current.push(window.setTimeout(() => setMood(emotion), index * 1100))
+    })
+  }, [])
 
   const backToPet = useCallback(() => {
     window.petApi?.openPet()
@@ -119,277 +145,201 @@ export default function MainApp() {
 
   if (!ready) {
     return (
-      <div className="shell shell--loading">
-        <div className="spinner" />
+      <div className="g g--loading">
+        <span className="g-mark g-mark--big">✳</span>
         <span>正在唤醒…</span>
       </div>
     )
   }
 
   return (
-    <div className="shell">
-      <TitleBar />
-      <div className="shell-body">
-        <aside className="sidebar">
-          <div className="brand">
-            <span className="brand-mark">🐾</span>
-            <span className="brand-text">
-              <b>手势宠物</b>
-              <em>Gesture Pet</em>
-            </span>
-          </div>
+    <div className="g">
+      <header className="g-top">
+        <div className="g-brand">
+          <span className="g-mark">✳</span>
+          <span className="g-brand-name">MOCHI</span>
+          <span className="g-brand-sub">Pet in Motion</span>
+        </div>
 
-          <nav className="nav">
-            {NAV.map((item) => (
-              <button
-                key={item.id}
-                className="nav-item"
-                data-active={section === item.id}
-                onClick={() => setSection(item.id)}
-              >
-                <span className="nav-icon">{item.icon}</span>
-                {item.label}
-              </button>
-            ))}
-          </nav>
-
-          <div className="side-card">
-            <div className="side-card-title">当前宠物</div>
-            <div className="side-pet">
-              <div className="side-pet-art">
-                <Pet emotion="idle" overlay="none" />
-              </div>
-            </div>
-            <div className="side-pet-name">
-              {settings.pet.name}
-              <span>Lv.{level}</span>
-            </div>
-            <button className="btn btn--block" onClick={backToPet}>
-              回到桌面
+        <nav className="g-tabs">
+          {TABS.map((tab) => (
+            <button key={tab.id} data-active={section === tab.id} onClick={() => setSection(tab.id)}>
+              {tab.label}
             </button>
-          </div>
+          ))}
+        </nav>
 
-          <div className="side-foot">
-            <span>v{info?.version ?? '0.1.0'}</span>
-            <button className="link" onClick={() => info && window.petApi?.openPath(info.userData)}>
-              数据目录
-            </button>
-          </div>
-        </aside>
+        <div className="g-window">
+          <button title="回到桌面" onClick={backToPet}>
+            ▣
+          </button>
+          <button title="最小化" onClick={() => window.petApi?.minimize()}>
+            —
+          </button>
+          <button className="g-close" title="关闭" onClick={() => window.petApi?.close()}>
+            ✕
+          </button>
+        </div>
+      </header>
 
-        <main className="content">
-          {section === 'pets' && (
-            <PetsSection
-              settings={settings}
-              pets={pets}
-              onImport={importPet}
-              onRemove={removePet}
-              onOpenDir={(dir) => info && window.petApi?.openPath(`${info.petsDir}\\${dir}`)}
-              notify={notify}
-            />
-          )}
-          {section === 'settings' && <SettingsSection settings={settings} info={info} onPatch={patch} />}
-          {section === 'discover' && <DiscoverSection info={info} />}
-          {section === 'about' && <AboutSection info={info} />}
-        </main>
-      </div>
+      {section === 'pet' && (
+        <PetPage
+          settings={settings}
+          info={info}
+          pets={pets}
+          mood={mood}
+          level={level}
+          onMood={setMood}
+          onPlay={playInteraction}
+          onImport={importPet}
+          onRemove={removePet}
+          onBack={backToPet}
+          notify={notify}
+        />
+      )}
+      {section === 'discover' && <DiscoverPage info={info} />}
+      {section === 'settings' && <SettingsPage settings={settings} info={info} onPatch={patch} />}
+      {section === 'about' && <AboutPage info={info} />}
 
-      {toast && <div className="toast">{toast}</div>}
+      {toast && <div className="g-toast">{toast}</div>}
     </div>
   )
 }
 
-function TitleBar() {
-  return (
-    <header className="titlebar">
-      <div className="titlebar-brand">
-        <span className="status-dot" />
-        Gesture Pet
-      </div>
-      <div className="titlebar-actions">
-        <button title="最小化" onClick={() => window.petApi?.minimize()}>
-          —
-        </button>
-        <button title="最大化" onClick={() => window.petApi?.toggleMaximize()}>
-          ▢
-        </button>
-        <button className="close" title="关闭" onClick={() => window.petApi?.close()}>
-          ✕
-        </button>
-      </div>
-    </header>
-  )
-}
-
-function SectionHead({ title, subtitle, action }: { title: string; subtitle: string; action?: React.ReactNode }) {
-  return (
-    <div className="section-head">
-      <div>
-        <h1>{title}</h1>
-        <p>{subtitle}</p>
-      </div>
-      {action}
-    </div>
-  )
-}
-
-function PetsSection({
+function PetPage({
   settings,
+  info,
   pets,
+  mood,
+  level,
+  onMood,
+  onPlay,
   onImport,
   onRemove,
-  onOpenDir,
+  onBack,
   notify,
 }: {
   settings: PetSettings
+  info: AppInfo | null
   pets: PetSummary[]
+  mood: Emotion
+  level: number
+  onMood: (m: Emotion) => void
+  onPlay: () => void
   onImport: () => void
   onRemove: (id: string) => void
-  onOpenDir: (dir: string) => void
+  onBack: () => void
   notify: (message: string) => void
 }) {
   return (
     <>
-      <SectionHead
-        title="我的宠物"
-        subtitle="点击卡片切换宠物，右键菜单或按钮管理"
-        action={
-          <button className="btn btn--primary" onClick={onImport}>
-            ＋ 导入宠物
-          </button>
-        }
-      />
+      <main className="g-hero">
+        <aside className="g-left">
+          <span className="g-kicker">
+            <i />
+            Companion / 01
+          </span>
+          <h1 className="g-title">
+            静静
+            <br />
+            陪着你<span className="g-dot">.</span>
+          </h1>
+          <p className="g-whisper">比个心，它会靠近你。</p>
+        </aside>
 
-      <div className="pet-grid">
-        <div className="pet-card" data-active>
-          <div className="pet-card-art">
-            <Pet emotion="idle" overlay="none" />
-            <span className="badge badge--builtin">内置</span>
-            <span className="badge badge--active">使用中</span>
+        <div className="g-center">
+          <figure className="g-figure">
+            <img key={mood} className="g-art" src={art(mood)} alt={MOOD_LABEL[mood]} draggable={false} />
+          </figure>
+
+          <div className="g-strip" role="tablist" aria-label="表情预览">
+            {ART_ORDER.map((emotion) => (
+              <button
+                key={emotion}
+                className="g-thumb"
+                data-active={mood === emotion}
+                title={MOOD_LABEL[emotion]}
+                onClick={() => onMood(emotion)}
+              >
+                <img src={art(emotion)} alt="" draggable={false} />
+              </button>
+            ))}
           </div>
-          <div className="pet-card-body">
-            <div className="pet-card-name">{settings.pet.name}</div>
-            <div className="pet-card-meta">2D 占位 · 随应用内置</div>
-          </div>
-          <div className="pet-card-actions">
-            <button className="mini-btn" onClick={() => notify('已设为当前宠物')}>
-              设为当前
+        </div>
+
+        <aside className="g-right">
+          <span className="g-index">01</span>
+          <h2>{settings.pet.name}</h2>
+          <p className="g-latin">
+            Mochi
+            <br />
+            British Shorthair
+          </p>
+
+          <dl className="g-meta">
+            <div>
+              <dt>状态</dt>
+              <dd>{MOOD_LABEL[mood]}</dd>
+            </div>
+            <div>
+              <dt>性格</dt>
+              <dd>粘人 · 贪吃</dd>
+            </div>
+            <div>
+              <dt>等级</dt>
+              <dd>Lv.{level}</dd>
+            </div>
+            <div>
+              <dt>好感</dt>
+              <dd>{settings.pet.affection}</dd>
+            </div>
+          </dl>
+
+          <div className="g-petlist">
+            <span className="g-kicker">
+              <i />
+              宠物
+            </span>
+            <button className="g-pet" data-active>
+              <span>麻薯</span>
+              <em>内置</em>
+            </button>
+            {pets.map((pet) => (
+              <div className="g-pet-row" key={pet.id}>
+                <button className="g-pet" onClick={() => notify('切换功能在 M2 接入')}>
+                  <span>{pet.name}</span>
+                  <em>{pet.engine}</em>
+                </button>
+                <button className="g-pet-x" title="卸载" onClick={() => onRemove(pet.id)}>
+                  ✕
+                </button>
+              </div>
+            ))}
+            <button className="g-pet g-pet--add" onClick={onImport}>
+              ＋ 导入宠物包
             </button>
           </div>
+        </aside>
+      </main>
+
+      <footer className="g-bottom">
+        <span className="g-hint">比心 · 张开手掌 · 握拳</span>
+        <span className="g-live">
+          <i />
+          本地推理 · 画面不会离开这台设备
+        </span>
+        <div className="g-bottom-actions">
+          <button onClick={() => notify('手势校准将在 M2 提供')}>校准手势</button>
+          <button onClick={onPlay}>播放互动</button>
+          <button onClick={onBack}>回到桌面</button>
+          {info?.port ? <span className="g-port">:{info.port}</span> : null}
         </div>
-
-        {pets.map((pet) => (
-          <div className="pet-card" key={pet.id}>
-            <div className="pet-card-art pet-card-art--pack">
-              <span className="pack-initial">{pet.name.slice(0, 1)}</span>
-              <span className="badge">{pet.engine}</span>
-            </div>
-            <div className="pet-card-body">
-              <div className="pet-card-name">{pet.name}</div>
-              <div className="pet-card-meta">
-                v{pet.version} · {pet.engine}
-              </div>
-            </div>
-            <div className="pet-card-actions">
-              <button className="mini-btn" onClick={() => notify('切换功能将在 M2 接入')}>
-                设为当前
-              </button>
-              <button className="mini-btn mini-btn--ghost" onClick={() => onOpenDir(pet.dir)}>
-                目录
-              </button>
-              <button className="mini-btn mini-btn--danger" onClick={() => onRemove(pet.id)}>
-                卸载
-              </button>
-            </div>
-          </div>
-        ))}
-
-        <button className="pet-card pet-card--add" onClick={onImport}>
-          <span className="add-plus">＋</span>
-          <span>导入宠物包</span>
-          <em>选择包含 manifest.json 的文件夹</em>
-        </button>
-      </div>
-
-      {pets.length === 0 && (
-        <div className="empty-note">
-          还没有导入过宠物包。宠物包格式见 <code>docs/petpack-spec.md</code>，导入后会自动出现在这里。
-        </div>
-      )}
+      </footer>
     </>
   )
 }
 
-function SliderRow({
-  label,
-  hint,
-  value,
-  min,
-  max,
-  step,
-  format,
-  onChange,
-}: {
-  label: string
-  hint: string
-  value: number
-  min: number
-  max: number
-  step: number
-  format: (v: number) => string
-  onChange: (v: number) => void
-}) {
-  const pct = Math.round(((value - min) / (max - min)) * 100)
-  return (
-    <div className="row">
-      <div className="row-label">
-        <b>{label}</b>
-        <em>{hint}</em>
-      </div>
-      <div className="row-control">
-        <input
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          style={{
-            background: `linear-gradient(to right, #d99a63 ${pct}%, rgba(150,130,115,0.18) ${pct}%)`,
-          }}
-          onChange={(e) => onChange(Number(e.target.value))}
-        />
-        <span className="row-value">{format(value)}</span>
-      </div>
-    </div>
-  )
-}
-
-function ToggleRow({
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  label: string
-  hint: string
-  checked: boolean
-  onChange: (v: boolean) => void
-}) {
-  return (
-    <label className="row row--toggle">
-      <div className="row-label">
-        <b>{label}</b>
-        <em>{hint}</em>
-      </div>
-      <span className="switch" data-on={checked}>
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-        <i />
-      </span>
-    </label>
-  )
-}
-
-function SettingsSection({
+function SettingsPage({
   settings,
   info,
   onPatch,
@@ -399,176 +349,225 @@ function SettingsSection({
   onPatch: (partial: Partial<PetSettings>) => void
 }) {
   return (
-    <>
-      <SectionHead title="设置" subtitle="修改即时生效，保存在本地" />
+    <main className="g-page">
+      <span className="g-kicker">
+        <i />
+        System / 02
+      </span>
+      <h1 className="g-page-title">设置</h1>
 
-      <section className="card">
+      <section className="g-group">
         <h2>手势</h2>
-        <SliderRow
-          label="识别灵敏度"
-          hint="越高越容易触发，也更容易误触"
-          value={settings.gesture.minConfidence}
-          min={0.4}
-          max={0.9}
-          step={0.05}
-          format={(v) => `${Math.round(v * 100)}%`}
-          onChange={(v) => onPatch({ gesture: { ...settings.gesture, minConfidence: v } })}
-        />
-        <SliderRow
-          label="连续帧确认"
-          hint="需要连续多少帧识别为同一手势"
-          value={settings.gesture.stableFrames}
-          min={2}
-          max={10}
-          step={1}
-          format={(v) => `${v} 帧`}
-          onChange={(v) => onPatch({ gesture: { ...settings.gesture, stableFrames: v } })}
-        />
-        <SliderRow
-          label="手势冷却"
-          hint="同一个手势两次反应之间的最短间隔"
-          value={settings.gesture.cooldownMs}
-          min={1000}
-          max={10000}
-          step={500}
-          format={(v) => `${(v / 1000).toFixed(1)} 秒`}
-          onChange={(v) => onPatch({ gesture: { ...settings.gesture, cooldownMs: v } })}
-        />
-      </section>
 
-      <section className="card">
-        <h2>功能</h2>
-        <ToggleRow
-          label="情绪与好感"
-          hint="手势会改变宠物的心情和好感度"
-          checked={settings.features.emotion}
-          onChange={(v) => onPatch({ features: { ...settings.features, emotion: v } })}
-        />
-        <ToggleRow
-          label="记忆"
-          hint="记录互动历史，关闭后停止写入"
-          checked={settings.features.memory}
-          onChange={(v) => onPatch({ features: { ...settings.features, memory: v } })}
-        />
-        <ToggleRow
-          label="成长"
-          hint="互动积累经验、提升等级"
-          checked={settings.features.growth}
-          onChange={(v) => onPatch({ features: { ...settings.features, growth: v } })}
-        />
-      </section>
-
-      <section className="card">
-        <h2>系统</h2>
-        <div className="row">
-          <div className="row-label">
-            <b>本地 API</b>
-            <em>供插件与外部工具调用</em>
+        <div className="g-row">
+          <div className="g-row-label">
+            <b>识别灵敏度</b>
+            <em>越高越容易触发，也越容易误触</em>
           </div>
-          <div className="row-control">
-            <code className="mono">http://127.0.0.1:{info?.port ?? settings.port}</code>
+          <div className="g-row-control">
+            <input
+              type="range"
+              min={0.4}
+              max={0.9}
+              step={0.05}
+              value={settings.gesture.minConfidence}
+              style={fill(settings.gesture.minConfidence, 0.4, 0.9)}
+              onChange={(e) => onPatch({ gesture: { ...settings.gesture, minConfidence: Number(e.target.value) } })}
+            />
+            <span>{Math.round(settings.gesture.minConfidence * 100)}%</span>
           </div>
         </div>
-        <div className="row">
-          <div className="row-label">
-            <b>数据目录</b>
-            <em>设置、记忆、宠物包都在这里</em>
+
+        <div className="g-row">
+          <div className="g-row-label">
+            <b>连续帧确认</b>
+            <em>连续多少帧识别为同一手势才触发</em>
           </div>
-          <div className="row-control">
-            <button className="btn" onClick={() => info && window.petApi?.openPath(info.userData)}>
+          <div className="g-row-control">
+            <input
+              type="range"
+              min={2}
+              max={10}
+              step={1}
+              value={settings.gesture.stableFrames}
+              style={fill(settings.gesture.stableFrames, 2, 10)}
+              onChange={(e) => onPatch({ gesture: { ...settings.gesture, stableFrames: Number(e.target.value) } })}
+            />
+            <span>{settings.gesture.stableFrames} 帧</span>
+          </div>
+        </div>
+
+        <div className="g-row">
+          <div className="g-row-label">
+            <b>手势冷却</b>
+            <em>同一个手势两次反应之间的最短间隔</em>
+          </div>
+          <div className="g-row-control">
+            <input
+              type="range"
+              min={1000}
+              max={10000}
+              step={500}
+              value={settings.gesture.cooldownMs}
+              style={fill(settings.gesture.cooldownMs, 1000, 10000)}
+              onChange={(e) => onPatch({ gesture: { ...settings.gesture, cooldownMs: Number(e.target.value) } })}
+            />
+            <span>{(settings.gesture.cooldownMs / 1000).toFixed(1)} 秒</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="g-group">
+        <h2>功能</h2>
+        {(
+          [
+            ['emotion', '情绪与好感', '手势会改变它的心情和好感度'],
+            ['memory', '记忆', '记录互动历史，关闭后停止写入'],
+            ['growth', '成长', '互动积累经验，提升等级'],
+          ] as const
+        ).map(([key, label, hint]) => (
+          <div className="g-row" key={key}>
+            <div className="g-row-label">
+              <b>{label}</b>
+              <em>{hint}</em>
+            </div>
+            <div className="g-row-control">
+              <button
+                className="g-switch"
+                data-on={settings.features[key]}
+                onClick={() => onPatch({ features: { ...settings.features, [key]: !settings.features[key] } })}
+              >
+                <i />
+              </button>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="g-group">
+        <h2>系统</h2>
+        <div className="g-row">
+          <div className="g-row-label">
+            <b>本地接口</b>
+            <em>插件与外部工具调用</em>
+          </div>
+          <div className="g-row-control">
+            <code>http://127.0.0.1:{info?.port ?? settings.port}</code>
+          </div>
+        </div>
+        <div className="g-row">
+          <div className="g-row-label">
+            <b>数据目录</b>
+            <em>设置、记忆与宠物包</em>
+          </div>
+          <div className="g-row-control">
+            <button className="g-link" onClick={() => info && window.petApi?.openPath(info.userData)}>
               打开
             </button>
           </div>
         </div>
-        <div className="row">
-          <div className="row-label">
+        <div className="g-row">
+          <div className="g-row-label">
             <b>快捷键</b>
             <em>Ctrl+Alt+P 穿透 · Ctrl+Alt+Q 退出</em>
           </div>
+          <div className="g-row-control">
+            <span className="g-quiet">{info?.version ? `v${info.version}` : ''}</span>
+          </div>
         </div>
       </section>
-    </>
+    </main>
   )
 }
 
-function DiscoverSection({ info }: { info: AppInfo | null }) {
+function DiscoverPage({ info }: { info: AppInfo | null }) {
   return (
-    <>
-      <SectionHead title="发现" subtitle="社区宠物与功能建议" />
-      <div className="hero-card">
-        <div className="hero-icon">✨</div>
-        <h2>社区即将开放</h2>
-        <p>这里会展示大家分享的宠物。现在可以先在 GitHub 上提功能建议或投稿宠物。</p>
-        <div className="hero-actions">
-          <button className="btn btn--primary" onClick={() => info && window.petApi?.openExternal(`${info.repo}/issues/new/choose`)}>
-            提功能建议
-          </button>
-          <button className="btn" onClick={() => info && window.petApi?.openExternal(info.repo)}>
-            打开仓库
-          </button>
-        </div>
-      </div>
+    <main className="g-page">
+      <span className="g-kicker">
+        <i />
+        Community / 03
+      </span>
+      <h1 className="g-page-title">发现</h1>
+      <p className="g-lead">这里会挂上大家做的宠物。现在先在 GitHub 上提建议、投稿。</p>
 
-      <div className="steps">
-        <div className="step">
-          <span>1</span>
-          <b>投稿</b>
-          <p>按 PetPack 规范打包，通过 Issue 提交。</p>
-        </div>
-        <div className="step">
-          <span>2</span>
-          <b>审核</b>
+      <section className="g-columns">
+        <article>
+          <span>01</span>
+          <h3>投稿</h3>
+          <p>按 PetPack 规范打包，附预览与许可，通过 Issue 提交。</p>
+        </article>
+        <article>
+          <span>02</span>
+          <h3>审核</h3>
           <p>校验许可证、哈希与内容，合并进索引。</p>
-        </div>
-        <div className="step">
-          <span>3</span>
-          <b>一键安装</b>
-          <p>在这里浏览、预览、安装到本地。</p>
-        </div>
+        </article>
+        <article>
+          <span>03</span>
+          <h3>安装</h3>
+          <p>在客户端里浏览、预览、一键收下。</p>
+        </article>
+      </section>
+
+      <div className="g-links">
+        <button className="g-link g-link--strong" onClick={() => info && window.petApi?.openExternal(`${info.repo}/issues/new/choose`)}>
+          提功能建议
+        </button>
+        <button className="g-link" onClick={() => info && window.petApi?.openExternal(info.repo)}>
+          打开仓库
+        </button>
       </div>
-    </>
+    </main>
   )
 }
 
-function AboutSection({ info }: { info: AppInfo | null }) {
+function AboutPage({ info }: { info: AppInfo | null }) {
   return (
-    <>
-      <SectionHead title="关于" subtitle="一个会看你手势的桌面宠物" />
-      <div className="about-card">
-        <div className="about-mark">🐾</div>
+    <main className="g-page">
+      <span className="g-kicker">
+        <i />
+        Colophon / 04
+      </span>
+      <h1 className="g-page-title g-page-title--wide">
+        一个会看你手势的
+        <br />
+        桌面宠物<span className="g-dot">.</span>
+      </h1>
+
+      <dl className="g-meta g-meta--about">
         <div>
-          <h2>Gesture Pet</h2>
-          <p>版本 {info?.version ?? '0.1.0'} · {info?.platform ?? 'win32'}</p>
-          <p className="muted">
-            手势由 MediaPipe 在本地推理，摄像头画面不会离开这台设备。
-          </p>
+          <dt>版本</dt>
+          <dd>{info?.version ?? '0.1.0'}</dd>
         </div>
-      </div>
-
-      <section className="card">
-        <h2>链接</h2>
-        <div className="link-list">
-          <button onClick={() => info && window.petApi?.openExternal(info.repo)}>
-            <span>GitHub 仓库</span>
-            <em>{info?.repo ?? 'https://github.com/wannn601/gesture-pet'}</em>
-          </button>
-          <button onClick={() => info && window.petApi?.openExternal(`${info.repo}/issues`)}>
-            <span>问题与建议</span>
-            <em>Issues</em>
-          </button>
-          <button onClick={() => info && window.petApi?.openPath(info.userData)}>
-            <span>数据目录</span>
-            <em>{info?.userData ?? '—'}</em>
-          </button>
+        <div>
+          <dt>平台</dt>
+          <dd>{info?.platform ?? 'win32'}</dd>
         </div>
-      </section>
+        <div>
+          <dt>仓库</dt>
+          <dd>
+            <button className="g-link" onClick={() => info && window.petApi?.openExternal(info.repo)}>
+              {info?.repo ?? 'https://github.com/wannn601/gesture-pet'}
+            </button>
+          </dd>
+        </div>
+        <div>
+          <dt>隐私</dt>
+          <dd>手势在本地推理，画面不上传</dd>
+        </div>
+        <div>
+          <dt>许可</dt>
+          <dd>代码 MIT · 素材遵循各自许可</dd>
+        </div>
+      </dl>
 
-      <section className="card">
-        <h2>许可</h2>
-        <p className="muted">
-          代码以 MIT 许可发布。宠物素材与模型遵循各自的许可，详见仓库中的 ASSETS-LICENSE.md。
-        </p>
-      </section>
-    </>
+      <p className="g-quote">“先让它陪着你，再让它记住你。”</p>
+    </main>
   )
+}
+
+function fill(value: number, min: number, max: number) {
+  const pct = Math.round(((value - min) / (max - min)) * 100)
+  return {
+    background: `linear-gradient(to right, rgba(28,27,24,0.72) ${pct}%, rgba(28,27,24,0.12) ${pct}%)`,
+  }
 }
