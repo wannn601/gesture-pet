@@ -36,8 +36,8 @@ function hardenWindow(win) {
 
 function createPetWindow() {
   petWin = new BrowserWindow({
-    width: 460,
-    height: 700,
+    width: 420,
+    height: 580,
     transparent: true,
     frame: false,
     resizable: false,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { levelFromExp } from '../pet/machine'
-import type { AppInfo, Emotion, PetSettings, PetSummary } from '../lib/types'
+import { MOOD_LABEL, type AppInfo, type Emotion, type PetSettings, type PetSummary } from '../lib/types'
 import './main.css'
 
 type Section = 'pet' | 'discover' | 'settings' | 'about'
@@ -12,18 +12,7 @@ const TABS: Array<{ id: Section; label: string }> = [
   { id: 'about', label: '关于' },
 ]
 
-const ART_ORDER: Emotion[] = ['idle', 'happy', 'love', 'play', 'curious', 'sleepy', 'sad', 'scared']
-
-const MOOD_LABEL: Record<Emotion, string> = {
-  idle: '安静待着',
-  happy: '很开心',
-  scared: '被吓到',
-  love: '在撒娇',
-  play: '想玩',
-  curious: '好奇',
-  sad: '有点委屈',
-  sleepy: '想睡觉',
-}
+const ART_ORDER: Emotion[] = ['idle', 'greet', 'happy', 'love', 'play', 'curious', 'eat', 'hide', 'sleepy', 'sad', 'scared']
 
 const FALLBACK_SETTINGS: PetSettings = {
   port: 47821,
@@ -240,7 +229,7 @@ function PetPage({
             Companion / 01
           </span>
           <h1 className="g-title">
-            静静
+            慢慢
             <br />
             陪着你<span className="g-dot">.</span>
           </h1>
@@ -561,6 +550,11 @@ function AboutPage({ info }: { info: AppInfo | null }) {
       </dl>
 
       <p className="g-quote">“先让它陪着你，再让它记住你。”</p>
+
+      <figure className="g-colophon">
+        <img src={`${import.meta.env.BASE_URL}pets/mochi/colophon.jpg`} alt="" draggable={false} />
+        <figcaption>早期手绘稿 · Colophon</figcaption>
+      </figure>
     </main>
   )
 }

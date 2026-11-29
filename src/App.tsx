@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Pet } from './pet/Pet'
 import { PetMachine, levelFromExp, type MachineView } from './pet/machine'
 import { useGesture } from './gesture/useGesture'
 import { DebugPanel } from './components/DebugPanel'
-import { GESTURE_LABELS, REACTIONS, type GestureId, type PetSettings, type PetStats } from './lib/types'
+import { GESTURE_LABELS, MOOD_LABEL, REACTIONS, type Emotion, type GestureId, type PetSettings, type PetStats } from './lib/types'
 import './styles.css'
+import './pet-window.css'
 
 const FALLBACK_SETTINGS: PetSettings = {
   port: 47821,
@@ -19,6 +19,8 @@ interface LogEntry {
   gesture: string
   label: string
 }
+
+const art = (mood: Emotion) => `${import.meta.env.BASE_URL}pets/mochi/${mood}.jpg`
 
 export default function App() {
   const [settings, setSettings] = useState<PetSettings | null>(null)
@@ -48,8 +50,8 @@ export default function App() {
     }
   }, [])
 
-  if (bootError) return <div className="boot boot--error">启动失败：{bootError}</div>
-  if (!settings) return <div className="boot">正在唤醒…</div>
+  if (bootError) return <div className="pw-error">启动失败：{bootError}</div>
+  if (!settings) return <div className="pw-boot">正在唤醒…</div>
 
   return <PetApp settings={settings} port={port} onSettings={setSettings} />
 }
@@ -65,11 +67,14 @@ function PetApp({
 }) {
   const machineRef = useRef<PetMachine>(new PetMachine(settings))
   const [view, setView] = useState<MachineView>(() => machineRef.current.current())
+  const [ambient, setAmbient] = useState<Emotion>('idle')
   const [stats, setStats] = useState<PetStats>(settings.pet)
   const [log, setLog] = useState<LogEntry[]>([])
-  const [panelOpen, setPanelOpen] = useState(true)
+  const [panelOpen, setPanelOpen] = useState(false)
   const [clickThrough, setClickThrough] = useState(false)
   const timerRef = useRef<number | null>(null)
+  const ambientTimer = useRef<number | null>(null)
+  const ambientClear = useRef<number | null>(null)
   const idRef = useRef(0)
 
   useEffect(() => {
@@ -97,7 +102,7 @@ function PetApp({
       if (timerRef.current) window.clearTimeout(timerRef.current)
       timerRef.current = window.setTimeout(() => {
         setView(machineRef.current.tick(performance.now()))
-      }, REACTIONS[gesture].durationMs + 60)
+      }, REACTIONS[gesture].durationMs + 80)
 
       const reaction = REACTIONS[gesture]
       const event = {
@@ -132,8 +137,25 @@ function PetApp({
     start()
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current)
+      if (ambientTimer.current) window.clearInterval(ambientTimer.current)
+      if (ambientClear.current) window.clearTimeout(ambientClear.current)
     }
   }, [start])
+
+  // Little idle behaviours so the new poses actually show up.
+  useEffect(() => {
+    const pool: Emotion[] = ['greet', 'eat', 'hide', 'sleepy', 'idle']
+    ambientTimer.current = window.setInterval(() => {
+      if (machineRef.current.current().gesture) return
+      const pick = pool[Math.floor(Math.random() * pool.length)]
+      setAmbient(pick)
+      if (ambientClear.current) window.clearTimeout(ambientClear.current)
+      ambientClear.current = window.setTimeout(() => setAmbient('idle'), 7000)
+    }, 32000)
+    return () => {
+      if (ambientTimer.current) window.clearInterval(ambientTimer.current)
+    }
+  }, [])
 
   useEffect(() => {
     if (!window.petApi) return
@@ -147,98 +169,75 @@ function PetApp({
   }
 
   const { level, into, need } = levelFromExp(stats.exp)
+  const emotion: Emotion = view.gesture ? view.emotion : ambient
+  const moodText = MOOD_LABEL[emotion]
 
-  const statusText =
-    status === 'running'
-      ? hands > 0
-        ? `检测到手 · ${fps}fps`
-        : `等待手势 · ${fps}fps`
+  const hint =
+    view.label ||
+    (status === 'error'
+      ? '摄像头未连接'
       : status === 'loading'
-        ? '正在加载手势模型…'
-        : status === 'error'
-          ? (error ?? '摄像头异常')
-          : '摄像头未启动'
+        ? '正在加载…'
+        : hands > 0
+          ? `看到你的手 · ${fps}fps`
+          : '比心 · 张开手掌 · 握拳')
 
   return (
-    <div className="app">
+    <div className="pw">
       <video ref={videoRef} className="video-source" muted playsInline />
-      <header className="drag-bar">
-        <span className="pet-name">{stats.name}</span>
-        <div className="win-actions">
-          <button className="icon-btn" title="管理界面" onClick={() => window.petApi?.openMain()}>
-            ▤
-          </button>
-          <button
-            className="icon-btn"
-            title={panelOpen ? '收起面板' : '打开面板'}
-            onClick={() => setPanelOpen((v) => !v)}
-          >
-            ⚙
-          </button>
-          <button
-            className="icon-btn"
-            title="穿透模式（Ctrl+Alt+P 切换回来）"
-            onClick={() => window.petApi?.setClickThrough(true)}
-          >
-            ◌
-          </button>
-          <button className="icon-btn" title="退出" onClick={() => window.petApi?.quit()}>
-            ✕
-          </button>
-        </div>
-      </header>
 
-      <main className="stage">
-        <Pet emotion={view.emotion} overlay={view.overlay} />
-        <div className="bubble" data-visible={Boolean(view.label)}>
-          {view.label || ' '}
-        </div>
-      </main>
+      <div className="pw-card" onClick={() => onGesture('Thumb_Up', 1)}>
+        <header className="pw-head">
+          <span className="pw-name">{stats.name}</span>
+          <span className="pw-mood">{moodText}</span>
+        </header>
 
-      <div className="hud">
-        <span className="chip">
-          <i className="dot" data-state={status} />
-          {statusText}
-        </span>
-        {current && (
-          <span className="chip chip--gesture">
-            {GESTURE_LABELS[current.gesture]} {Math.round(current.confidence * 100)}%
-          </span>
-        )}
-        <span className="chip">Lv.{level}</span>
-        <span className="chip">❤ {stats.affection}</span>
+        <figure className="pw-figure">
+          <img key={emotion} src={art(emotion)} alt={moodText} draggable={false} />
+        </figure>
+
+        <footer className="pw-foot">
+          <span className="pw-hint">{hint}</span>
+          <div className="pw-actions" onClick={(e) => e.stopPropagation()}>
+            <button title="管理界面" onClick={() => window.petApi?.openMain()}>
+              ▤
+            </button>
+            <button title="调试面板" onClick={() => setPanelOpen((v) => !v)}>
+              ⚙
+            </button>
+            <button title="退出" onClick={() => window.petApi?.quit()}>
+              ✕
+            </button>
+          </div>
+        </footer>
       </div>
 
-      {!panelOpen && (
-        <div className="exp-line" title={`${into}/${need} exp`}>
-          <span style={{ width: `${Math.min(100, (into / need) * 100)}%` }} />
+      {panelOpen && (
+        <div className="pw-sheet" onClick={(e) => e.stopPropagation()}>
+          <DebugPanel
+            settings={settings}
+            port={port}
+            stats={stats}
+            level={level}
+            into={into}
+            need={need}
+            videoRef={videoRef}
+            status={status}
+            error={error}
+            current={current}
+            hands={hands}
+            clickThrough={clickThrough}
+            log={log}
+            onStart={start}
+            onStop={stop}
+            onToggleFeature={patchFeatures}
+            onTest={(g) => onGesture(g, 1)}
+            onClose={() => setPanelOpen(false)}
+          />
         </div>
       )}
 
-      {panelOpen && (
-        <DebugPanel
-          settings={settings}
-          port={port}
-          stats={stats}
-          level={level}
-          into={into}
-          need={need}
-          videoRef={videoRef}
-          status={status}
-          error={error}
-          current={current}
-          hands={hands}
-          clickThrough={clickThrough}
-          log={log}
-          onStart={start}
-          onStop={stop}
-          onToggleFeature={patchFeatures}
-          onTest={(g) => onGesture(g, 1)}
-          onClose={() => setPanelOpen(false)}
-        />
-      )}
-
-      {clickThrough && <div className="pass-through-hint">穿透模式已开启 · Ctrl+Alt+P 退出</div>}
+      {clickThrough && <div className="pw-toast">穿透模式 · Ctrl+Alt+P 退出</div>}
     </div>
   )
 }

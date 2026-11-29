@@ -7,7 +7,32 @@ export type GestureId =
   | 'Thumb_Down'
   | 'Pointing_Up'
 
-export type Emotion = 'idle' | 'happy' | 'scared' | 'love' | 'play' | 'curious' | 'sad' | 'sleepy'
+export type Emotion =
+  | 'idle'
+  | 'happy'
+  | 'scared'
+  | 'love'
+  | 'play'
+  | 'curious'
+  | 'sad'
+  | 'sleepy'
+  | 'greet'
+  | 'eat'
+  | 'hide'
+
+export const MOOD_LABEL: Record<Emotion, string> = {
+  idle: '安静待着',
+  happy: '很开心',
+  scared: '被吓到',
+  love: '在撒娇',
+  play: '想玩',
+  curious: '好奇',
+  sad: '有点委屈',
+  sleepy: '想睡觉',
+  greet: '在打招呼',
+  eat: '在吃饭',
+  hide: '躲起来了',
+}
 
 export type Overlay = 'none' | 'hearts' | 'sweat' | 'sparkle' | 'note' | 'zzz' | 'tear'
 

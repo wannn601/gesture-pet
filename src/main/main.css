@@ -689,6 +689,26 @@
   color: var(--muted);
 }
 
+.g-colophon {
+  width: 340px;
+  margin: 40px 0 0;
+}
+
+.g-colophon img {
+  display: block;
+  width: 100%;
+  border-radius: 2px;
+  filter: saturate(0.94);
+}
+
+.g-colophon figcaption {
+  margin-top: 8px;
+  font-size: 8.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 /* toast */
 
 .g-toast {

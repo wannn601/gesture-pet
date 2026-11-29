@@ -1,0 +1,343 @@
+.pw {
+  position: relative;
+  height: 100%;
+  padding: 10px;
+}
+
+.pw-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #f6f4ef 0%, #eeece6 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 26px 60px rgba(55, 42, 32, 0.3),
+    0 1px 0 rgba(255, 255, 255, 0.7) inset;
+  -webkit-app-region: no-drag;
+}
+
+.pw-head {
+  -webkit-app-region: drag;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 18px 9px;
+  cursor: grab;
+}
+
+.pw-name {
+  font-family: 'Songti SC', 'Noto Serif SC', STSong, SimSun, Georgia, serif;
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  color: #2c2a25;
+}
+
+.pw-mood {
+  font-size: 8.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #8f8b82;
+  white-space: nowrap;
+}
+
+.pw-figure {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 8px 2px;
+}
+
+.pw-figure img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  animation: pw-in 0.45s ease;
+  -webkit-mask-image: radial-gradient(closest-side at 50% 47%, #000 70%, rgba(0, 0, 0, 0.9) 86%, transparent 100%);
+  mask-image: radial-gradient(closest-side at 50% 47%, #000 70%, rgba(0, 0, 0, 0.9) 86%, transparent 100%);
+}
+
+@keyframes pw-in {
+  from {
+    opacity: 0.2;
+    transform: scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pw-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 44px;
+  padding: 0 14px 0 18px;
+  border-top: 1px solid rgba(29, 28, 25, 0.1);
+}
+
+.pw-hint {
+  overflow: hidden;
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  color: #8f8b82;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pw-actions {
+  display: flex;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.pw-card:hover .pw-actions {
+  opacity: 1;
+}
+
+.pw-actions button {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #8f8b82;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.pw-actions button:hover {
+  background: rgba(29, 28, 25, 0.06);
+  color: #1d1c19;
+}
+
+.pw-sheet {
+  position: absolute;
+  inset: 8px;
+  z-index: 6;
+  display: flex;
+  overflow: hidden;
+  border-radius: 18px;
+  background: rgba(246, 244, 239, 0.985);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 22px 54px rgba(55, 42, 32, 0.28);
+}
+
+.pw-sheet .panel {
+  flex: 1;
+  max-height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.pw-toast {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 2px;
+  background: rgba(29, 28, 25, 0.9);
+  color: #f4f2ec;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
+.pw-boot,
+.pw-error {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-radius: 20px;
+  background: rgba(244, 242, 236, 0.95);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #8f8b82;
+}
+
+.pw-error {
+  padding: 24px;
+  color: #b4463e;
+  text-align: center;
+}
+
+/* ---------- debug sheet, editorial overrides ---------- */
+
+.pw-sheet .panel {
+  padding: 16px 16px 20px;
+  color: #1d1c19;
+  font-size: 11px;
+  animation: none;
+}
+
+.pw-sheet .panel-head {
+  padding-bottom: 9px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(29, 28, 25, 0.12);
+  font-family: 'Songti SC', 'Noto Serif SC', STSong, SimSun, Georgia, serif;
+  font-weight: 400;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: #2c2a25;
+}
+
+.pw-sheet .link-btn {
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: #8f8b82;
+}
+
+.pw-sheet .cam {
+  width: 148px;
+  height: 111px;
+  border-radius: 2px;
+  filter: grayscale(0.2) contrast(1.02);
+}
+
+.pw-sheet .panel-camera-meta {
+  font-size: 9.5px;
+  line-height: 1.7;
+  letter-spacing: 0.05em;
+  color: #8f8b82;
+}
+
+.pw-sheet .btn {
+  border: 0;
+  border-bottom: 1px solid rgba(29, 28, 25, 0.22);
+  border-radius: 0;
+  background: none;
+  padding: 2px 0;
+  font-size: 9.5px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: #1d1c19;
+}
+
+.pw-sheet .btn:hover {
+  box-shadow: none;
+  border-bottom-color: #1d1c19;
+}
+
+.pw-sheet .btn:disabled {
+  opacity: 0.35;
+}
+
+.pw-sheet .btn--ghost {
+  background: none;
+}
+
+.pw-sheet .btn--chip {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 2px;
+  background: rgba(29, 28, 25, 0.05);
+  font-size: 9px;
+  font-weight: 400;
+  color: #4a4842;
+}
+
+.pw-sheet .panel-stats {
+  gap: 9px;
+  margin: 14px 0 4px;
+}
+
+.pw-sheet .stat {
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8f8b82;
+}
+
+.pw-sheet .bar {
+  height: 2px;
+  border-radius: 0;
+  background: rgba(29, 28, 25, 0.12);
+}
+
+.pw-sheet .bar i {
+  border-radius: 0;
+  background: rgba(29, 28, 25, 0.72);
+}
+
+.pw-sheet .bar--energy i {
+  background: #7aa878;
+}
+
+.pw-sheet .bar--exp i {
+  background: #b98a5e;
+}
+
+.pw-sheet .section-title {
+  margin: 16px 0 6px;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #8f8b82;
+}
+
+.pw-sheet .toggle {
+  padding: 5px 0;
+}
+
+.pw-sheet .toggle b {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.pw-sheet .toggle em {
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: #8f8b82;
+}
+
+.pw-sheet .toggle input {
+  accent-color: #1d1c19;
+}
+
+.pw-sheet .test-row {
+  gap: 6px;
+}
+
+.pw-sheet .log li {
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(29, 28, 25, 0.08);
+  border-radius: 0;
+  background: none;
+  font-size: 9.5px;
+}
+
+.pw-sheet .log time {
+  color: #8f8b82;
+}
+
+.pw-sheet .log em {
+  color: #6b6860;
+}
+
+.pw-sheet .panel-foot {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(29, 28, 25, 0.12);
+  font-size: 8.5px;
+  color: #8f8b82;
+}
+
+.pw-sheet .error-text {
+  color: #b4463e;
+}
