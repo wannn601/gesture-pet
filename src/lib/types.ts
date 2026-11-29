@@ -82,10 +82,42 @@ export interface Bridge {
   getSettings(): Promise<PetSettings>
   setSettings(patch: Partial<PetSettings>): Promise<PetSettings>
   getApiInfo(): Promise<{ port: number | null; tokenFile: string }>
+  getAppInfo(): Promise<AppInfo>
   quit(): Promise<void>
   setClickThrough(value: boolean): Promise<boolean>
   onClickThroughChange(listener: (value: boolean) => void): () => void
   sendEvent(event: PetEvent): Promise<{ pet: PetStats }>
+
+  listPets(): Promise<{ pets: PetSummary[] }>
+  installPet(): Promise<{ canceled: boolean; installed?: { id: string; name: string }; pets?: PetSummary[] }>
+  removePet(id: string): Promise<{ pets: PetSummary[] }>
+
+  minimize(): Promise<void>
+  toggleMaximize(): Promise<boolean>
+  close(): Promise<void>
+  openMain(): Promise<void>
+  openPet(): Promise<void>
+
+  openPath(target: string): Promise<string>
+  openExternal(url: string): Promise<void>
+}
+
+export interface PetSummary {
+  id: string
+  name: string
+  version: string
+  engine: string
+  thumbnail: string | null
+  dir: string
+}
+
+export interface AppInfo {
+  version: string
+  userData: string
+  petsDir: string
+  port: number | null
+  repo: string
+  platform: string
 }
 
 declare global {

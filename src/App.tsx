@@ -165,6 +165,9 @@ function PetApp({
       <header className="drag-bar">
         <span className="pet-name">{stats.name}</span>
         <div className="win-actions">
+          <button className="icon-btn" title="管理界面" onClick={() => window.petApi?.openMain()}>
+            ▤
+          </button>
           <button
             className="icon-btn"
             title={panelOpen ? '收起面板' : '打开面板'}

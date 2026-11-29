@@ -4,7 +4,7 @@ contextBridge.exposeInMainWorld('petApi', {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),
   getApiInfo: () => ipcRenderer.invoke('api:info'),
-  sendEvent: (event) => ipcRenderer.invoke('pet:event', event),
+  getAppInfo: () => ipcRenderer.invoke('app:info'),
   quit: () => ipcRenderer.invoke('window:quit'),
   setClickThrough: (value) => ipcRenderer.invoke('window:click-through', value),
   onClickThroughChange: (listener) => {
@@ -12,4 +12,18 @@ contextBridge.exposeInMainWorld('petApi', {
     ipcRenderer.on('window:click-through', handler)
     return () => ipcRenderer.removeListener('window:click-through', handler)
   },
+  sendEvent: (event) => ipcRenderer.invoke('pet:event', event),
+
+  listPets: () => ipcRenderer.invoke('pets:list'),
+  installPet: () => ipcRenderer.invoke('pets:install'),
+  removePet: (id) => ipcRenderer.invoke('pets:remove', id),
+
+  minimize: () => ipcRenderer.invoke('window:minimize'),
+  toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),
+  close: () => ipcRenderer.invoke('window:close'),
+  openMain: () => ipcRenderer.invoke('window:open-main'),
+  openPet: () => ipcRenderer.invoke('window:open-pet'),
+
+  openPath: (target) => ipcRenderer.invoke('shell:open-path', target),
+  openExternal: (url) => ipcRenderer.invoke('shell:open-external', url),
 })

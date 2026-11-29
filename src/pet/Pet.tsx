@@ -147,10 +147,10 @@ export function Pet({ emotion, overlay }: { emotion: Emotion; overlay: Overlay }
         </g>
 
         <g className="pet-head">
-          <path d="M70 72 L60 26 L104 54 Z" fill="url(#earGrey)" />
-          <path d="M170 72 L180 26 L136 54 Z" fill="url(#earGrey)" />
-          <path d="M74 64 L68 40 L94 56 Z" fill="#e8a3a8" />
-          <path d="M166 64 L172 40 L146 56 Z" fill="#e8a3a8" />
+          <path d="M68 78 C63 52 66 38 77 35 C89 43 99 51 107 59 Z" fill="url(#earGrey)" />
+          <path d="M172 78 C177 52 174 38 163 35 C151 43 141 51 133 59 Z" fill="url(#earGrey)" />
+          <path d="M74 71 C72 56 74 48 80 46 C88 51 94 56 99 61 Z" fill="#e8a3a8" />
+          <path d="M166 71 C168 56 166 48 160 46 C152 51 146 56 141 61 Z" fill="#e8a3a8" />
 
           <ellipse cx="120" cy="108" rx="68" ry="61" fill="url(#furGrey)" filter="url(#fluff)" />
           <ellipse cx="93" cy="120" rx="26" ry="22" fill="#fffaf4" opacity="0.95" />

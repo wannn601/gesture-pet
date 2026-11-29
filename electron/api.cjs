@@ -237,4 +237,4 @@ function startApi({ store, petsDir, token, version, eventsFile, webDir, logger =
   }))
 }
 
-module.exports = { startApi, listPets, applyEvent }
+module.exports = { startApi, listPets, applyEvent, installPet, removePet }
