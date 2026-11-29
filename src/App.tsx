@@ -169,6 +169,15 @@ function PetApp({
     return window.petApi.onClickThroughChange(setClickThrough)
   }, [])
 
+  useEffect(() => {
+    if (!panelOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPanelOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [panelOpen])
+
   const patchFeatures = (key: keyof PetSettings['features'], value: boolean) => {
     const next: PetSettings = { ...settings, features: { ...settings.features, [key]: value } }
     onSettings(next)
@@ -196,7 +205,7 @@ function PetApp({
     <div className="pw">
       <video ref={videoRef} className="video-source" muted playsInline />
 
-      <div className="pw-card" onClick={() => onGesture('Thumb_Up', 1)}>
+      <div className="pw-card" data-panel={panelOpen} onClick={() => onGesture('Thumb_Up', 1)}>
         <header className="pw-head">
           <span className="pw-name">{builtin.name}</span>
           <span className="pw-mood">{moodText}</span>
@@ -226,7 +235,7 @@ function PetApp({
             <button title="管理界面" onClick={() => window.petApi?.openMain()}>
               ▤
             </button>
-            <button title="调试面板" onClick={() => setPanelOpen((v) => !v)}>
+            <button title="调试面板" data-active={panelOpen} onClick={() => setPanelOpen((v) => !v)}>
               ⚙
             </button>
             <button title="隐藏到托盘" onClick={() => window.petApi?.close()}>
@@ -238,6 +247,9 @@ function PetApp({
 
       {panelOpen && (
         <div className="pw-sheet" onClick={(e) => e.stopPropagation()}>
+          <button className="pw-sheet-close" title="收起控制台（Esc）" onClick={() => setPanelOpen(false)}>
+            ✕
+          </button>
           <DebugPanel
             settings={settings}
             port={port}

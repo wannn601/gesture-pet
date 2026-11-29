@@ -29,6 +29,13 @@
   cursor: grab;
 }
 
+/* While the console sheet is open its header sits over the drag region.
+   Electron swallows clicks inside a drag region, so make it clickable. */
+.pw-card[data-panel='true'] .pw-head {
+  -webkit-app-region: no-drag;
+  cursor: default;
+}
+
 .pw-name {
   font-family: 'Songti SC', 'Noto Serif SC', STSong, SimSun, Georgia, serif;
   font-size: 16px;
@@ -130,7 +137,7 @@
 .pw-actions {
   display: flex;
   gap: 1px;
-  opacity: 0;
+  opacity: 0.35;
   transition: opacity 0.18s ease;
 }
 
@@ -164,6 +171,11 @@
   background: rgba(246, 244, 239, 0.985);
   border: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow: 0 22px 54px rgba(55, 42, 32, 0.28);
+  -webkit-app-region: no-drag;
+}
+
+.pw-sheet * {
+  -webkit-app-region: no-drag;
 }
 
 .pw-sheet .panel {
@@ -174,6 +186,31 @@
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;
+}
+
+.pw-sheet-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 7;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(29, 28, 25, 0.14);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.82);
+  color: #6b6860;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.pw-sheet-close:hover {
+  color: #1d1c19;
+  border-color: rgba(29, 28, 25, 0.32);
+}
+
+.pw-actions button[data-active='true'] {
+  background: rgba(29, 28, 25, 0.08);
+  color: #1d1c19;
 }
 
 .pw-toast {

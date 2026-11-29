@@ -290,7 +290,10 @@ function registerIpc() {
   })
   ipcMain.handle('window:open-pet', () => {
     if (!petWin) createPetWindow()
-    else petWin.show()
+    else {
+      petWin.show()
+      petWin.focus()
+    }
     mainWin?.hide()
   })
 
