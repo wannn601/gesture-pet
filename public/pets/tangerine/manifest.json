@@ -1,0 +1,24 @@
+{
+  "spec": "petpack/1",
+  "id": "com.tangerine.kitten",
+  "name": "橘子",
+  "version": "1.0.0",
+  "author": "Wannn601",
+  "description": "一只会挥爪的橘白小猫，短视频循环",
+  "license": "CC-BY-NC-4.0",
+  "engine": "video",
+  "entry": "loop.mp4",
+  "thumbnail": "poster.jpg",
+  "size": { "width": 720, "height": 720 },
+  "minAppVersion": "0.1.0",
+  "emotions": ["idle"],
+  "video": {
+    "idle": "loop.mp4"
+  },
+  "gestures": {
+    "Open_Palm": { "reaction": "happy", "cooldown": 2500 },
+    "Closed_Fist": { "reaction": "scared", "cooldown": 4000 },
+    "ILoveYou": { "reaction": "love", "cooldown": 5000 },
+    "Victory": { "reaction": "play", "cooldown": 3000 }
+  }
+}

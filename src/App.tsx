@@ -4,11 +4,13 @@ import { useGesture } from './gesture/useGesture'
 import { DebugPanel } from './components/DebugPanel'
 import { CrossfadeImage } from './components/CrossfadeImage'
 import { GESTURE_LABELS, MOOD_LABEL, REACTIONS, type Emotion, type GestureId, type PetSettings, type PetStats } from './lib/types'
+import { artSources, getBuiltinPet, isVideoPet, petImage, petPoster, petVideo } from './lib/pets'
 import './styles.css'
 import './pet-window.css'
 
 const FALLBACK_SETTINGS: PetSettings = {
   port: 47821,
+  activePet: 'mochi',
   features: { emotion: true, memory: true, growth: false },
   gesture: { minConfidence: 0.6, stableFrames: 5, cooldownMs: 3000 },
   pet: { name: '麻薯', affection: 50, energy: 80, exp: 0 },
@@ -20,11 +22,6 @@ interface LogEntry {
   gesture: string
   label: string
 }
-
-const art = (mood: Emotion) => `${import.meta.env.BASE_URL}pets/mochi/${mood}.jpg`
-
-const ART_ORDER: Emotion[] = ['idle', 'greet', 'happy', 'love', 'play', 'curious', 'eat', 'hide', 'sleepy', 'sad', 'scared']
-const ART_SOURCES = ART_ORDER.map(art)
 
 export default function App() {
   const [settings, setSettings] = useState<PetSettings | null>(null)
@@ -42,7 +39,8 @@ export default function App() {
           setPort(info.port)
         } else {
           if (cancelled) return
-          setSettings(FALLBACK_SETTINGS)
+          const preview = new URLSearchParams(window.location.search).get('pet')
+          setSettings({ ...FALLBACK_SETTINGS, activePet: preview ?? 'mochi' })
         }
       } catch (err) {
         if (!cancelled) setBootError(err instanceof Error ? err.message : String(err))
@@ -52,6 +50,11 @@ export default function App() {
     return () => {
       cancelled = true
     }
+  }, [])
+
+  useEffect(() => {
+    if (!window.petApi) return
+    return window.petApi.onSettingsChange((next) => setSettings(next))
   }, [])
 
   if (bootError) return <div className="pw-error">启动失败：{bootError}</div>
@@ -175,6 +178,9 @@ function PetApp({
   const { level, into, need } = levelFromExp(stats.exp)
   const emotion: Emotion = view.gesture ? view.emotion : ambient
   const moodText = MOOD_LABEL[emotion]
+  const activePet = settings.activePet ?? 'mochi'
+  const builtin = getBuiltinPet(activePet)
+  const videoPet = isVideoPet(activePet)
 
   const hint =
     view.label ||
@@ -192,13 +198,25 @@ function PetApp({
 
       <div className="pw-card" onClick={() => onGesture('Thumb_Up', 1)}>
         <header className="pw-head">
-          <span className="pw-name">{stats.name}</span>
+          <span className="pw-name">{builtin.name}</span>
           <span className="pw-mood">{moodText}</span>
         </header>
 
         <figure className="pw-figure">
           <div className="pw-scale" style={{ '--open': openness } as CSSProperties}>
-            <CrossfadeImage src={art(emotion)} alt={moodText} sources={ART_SOURCES} />
+            {videoPet ? (
+              <video
+                className="pw-video"
+                src={petVideo(activePet)}
+                poster={petPoster(activePet)}
+                autoPlay
+                loop
+                muted
+                playsInline
+              />
+            ) : (
+              <CrossfadeImage src={petImage(activePet, emotion)} alt={moodText} sources={artSources(activePet)} />
+            )}
           </div>
         </figure>
 

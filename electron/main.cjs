@@ -98,6 +98,12 @@ function createMainWindow() {
   })
 }
 
+function broadcastSettings(settings) {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) win.webContents.send('settings:changed', settings)
+  }
+}
+
 function toggleClickThrough(force) {
   if (!petWin) return
   clickThrough = typeof force === 'boolean' ? force : !clickThrough
@@ -227,7 +233,16 @@ async function bootstrap() {
 
 function registerIpc() {
   ipcMain.handle('settings:get', () => store.get())
-  ipcMain.handle('settings:set', (_event, patch) => store.patch(patch))
+  ipcMain.handle('settings:set', (_event, patch) => {
+    const next = store.patch(patch)
+    broadcastSettings(next)
+    return next
+  })
+  ipcMain.handle('pets:activate', (_event, id) => {
+    const next = store.patch({ activePet: String(id) })
+    broadcastSettings(next)
+    return next
+  })
   ipcMain.handle('pet:event', (_event, body) => ({ pet: applyEvent({ store, eventsFile, body }) }))
 
   ipcMain.handle('api:info', () => ({

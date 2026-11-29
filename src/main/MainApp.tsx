@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { levelFromExp } from '../pet/machine'
 import { MOOD_LABEL, type AppInfo, type Emotion, type PetSettings, type PetSummary } from '../lib/types'
+import { BUILTIN_PETS, EMOTIONS, artSources, getBuiltinPet, isVideoPet, petImage, petPoster, petVideo } from '../lib/pets'
 import { CrossfadeImage } from '../components/CrossfadeImage'
 import './main.css'
 
@@ -13,17 +14,13 @@ const TABS: Array<{ id: Section; label: string }> = [
   { id: 'about', label: '关于' },
 ]
 
-const ART_ORDER: Emotion[] = ['idle', 'greet', 'happy', 'love', 'play', 'curious', 'eat', 'hide', 'sleepy', 'sad', 'scared']
-
 const FALLBACK_SETTINGS: PetSettings = {
   port: 47821,
+  activePet: 'mochi',
   features: { emotion: true, memory: true, growth: false },
   gesture: { minConfidence: 0.6, stableFrames: 5, cooldownMs: 3000 },
   pet: { name: '麻薯', affection: 50, energy: 80, exp: 0 },
 }
-
-const art = (mood: Emotion) => `${import.meta.env.BASE_URL}pets/mochi/${mood}.jpg`
-const ART_SOURCES = ART_ORDER.map(art)
 
 export default function MainApp() {
   const [section, setSection] = useState<Section>('pet')
@@ -73,6 +70,11 @@ export default function MainApp() {
       seqTimers.current.forEach((t) => window.clearTimeout(t))
     }
   }, [notify])
+
+  useEffect(() => {
+    if (!window.petApi) return
+    return window.petApi.onSettingsChange((next) => setSettings(next))
+  }, [])
 
   const patch = useCallback(
     async (partial: Partial<PetSettings>) => {
@@ -132,6 +134,24 @@ export default function MainApp() {
     window.petApi?.openPet()
   }, [])
 
+  const activatePet = useCallback(
+    async (id: string) => {
+      if (!window.petApi) {
+        setSettings((prev) => ({ ...prev, activePet: id }))
+        notify(`预览：${getBuiltinPet(id).name}`)
+        return
+      }
+      try {
+        const next = await window.petApi.activatePet(id)
+        setSettings(next)
+        notify(`已换成 ${getBuiltinPet(id).name}`)
+      } catch (err) {
+        notify(err instanceof Error ? err.message : String(err))
+      }
+    },
+    [notify],
+  )
+
   const level = levelFromExp(settings.pet.exp).level
 
   if (!ready) {
@@ -184,6 +204,7 @@ export default function MainApp() {
           onPlay={playInteraction}
           onImport={importPet}
           onRemove={removePet}
+          onActivate={activatePet}
           onBack={backToPet}
           notify={notify}
         />
@@ -207,6 +228,7 @@ function PetPage({
   onPlay,
   onImport,
   onRemove,
+  onActivate,
   onBack,
   notify,
 }: {
@@ -219,9 +241,14 @@ function PetPage({
   onPlay: () => void
   onImport: () => void
   onRemove: (id: string) => void
+  onActivate: (id: string) => void
   onBack: () => void
   notify: (message: string) => void
 }) {
+  const activePet = settings.activePet ?? 'mochi'
+  const builtin = getBuiltinPet(activePet)
+  const videoPet = isVideoPet(activePet)
+
   return (
     <>
       <main className="g-hero">
@@ -241,32 +268,46 @@ function PetPage({
         <div className="g-center">
           <figure className="g-figure">
             <div className="g-art">
-              <CrossfadeImage src={art(mood)} alt={MOOD_LABEL[mood]} sources={ART_SOURCES} />
+              {videoPet ? (
+                <video
+                  className="g-video"
+                  src={petVideo(activePet)}
+                  poster={petPoster(activePet)}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                />
+              ) : (
+                <CrossfadeImage src={petImage(activePet, mood)} alt={MOOD_LABEL[mood]} sources={artSources(activePet)} />
+              )}
             </div>
           </figure>
 
-          <div className="g-strip" role="tablist" aria-label="表情预览">
-            {ART_ORDER.map((emotion) => (
-              <button
-                key={emotion}
-                className="g-thumb"
-                data-active={mood === emotion}
-                title={MOOD_LABEL[emotion]}
-                onClick={() => onMood(emotion)}
-              >
-                <img src={art(emotion)} alt="" draggable={false} />
-              </button>
-            ))}
-          </div>
+          {!videoPet && (
+            <div className="g-strip" role="tablist" aria-label="表情预览">
+              {EMOTIONS.map((emotion) => (
+                <button
+                  key={emotion}
+                  className="g-thumb"
+                  data-active={mood === emotion}
+                  title={MOOD_LABEL[emotion]}
+                  onClick={() => onMood(emotion)}
+                >
+                  <img src={petImage(activePet, emotion)} alt="" draggable={false} />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <aside className="g-right">
           <span className="g-index">01</span>
-          <h2>{settings.pet.name}</h2>
+          <h2>{builtin.name}</h2>
           <p className="g-latin">
-            Mochi
+            {builtin.latin.split(' · ')[0]}
             <br />
-            British Shorthair
+            {builtin.latin.split(' · ')[1]}
           </p>
 
           <dl className="g-meta">
@@ -293,10 +334,21 @@ function PetPage({
               <i />
               宠物
             </span>
-            <button className="g-pet" data-active>
+            <button className="g-pet" data-active={activePet === 'mochi'} onClick={() => onActivate('mochi')}>
               <span>麻薯</span>
               <em>内置</em>
             </button>
+            {BUILTIN_PETS.filter((pet) => pet.id !== 'mochi').map((pet) => (
+              <button
+                key={pet.id}
+                className="g-pet"
+                data-active={activePet === pet.id}
+                onClick={() => onActivate(pet.id)}
+              >
+                <span>{pet.name}</span>
+                <em>内置</em>
+              </button>
+            ))}
             {pets.map((pet) => (
               <div className="g-pet-row" key={pet.id}>
                 <button className="g-pet" onClick={() => notify('切换功能在 M2 接入')}>

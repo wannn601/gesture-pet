@@ -73,6 +73,7 @@ export interface FeatureToggles {
 
 export interface PetSettings {
   port: number
+  activePet: string
   features: FeatureToggles
   gesture: {
     minConfidence: number
@@ -116,6 +117,8 @@ export interface Bridge {
   listPets(): Promise<{ pets: PetSummary[] }>
   installPet(): Promise<{ canceled: boolean; installed?: { id: string; name: string }; pets?: PetSummary[] }>
   removePet(id: string): Promise<{ pets: PetSummary[] }>
+  activatePet(id: string): Promise<PetSettings>
+  onSettingsChange(listener: (settings: PetSettings) => void): () => void
 
   minimize(): Promise<void>
   toggleMaximize(): Promise<boolean>

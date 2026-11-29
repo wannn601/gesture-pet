@@ -3,6 +3,7 @@ const path = require('node:path')
 
 const DEFAULTS = {
   port: 47821,
+  activePet: 'mochi',
   features: {
     emotion: true,
     memory: true,

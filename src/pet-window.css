@@ -64,6 +64,29 @@
   mask-image: radial-gradient(closest-side at 50% 47%, #000 70%, rgba(0, 0, 0, 0.9) 86%, transparent 100%);
 }
 
+.pw-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  animation: pw-video-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pw-video-in {
+  from {
+    opacity: 0.3;
+    transform: scale(1.04);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
 @keyframes pw-breathe {
   0%,
   100% {

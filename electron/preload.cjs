@@ -17,6 +17,12 @@ contextBridge.exposeInMainWorld('petApi', {
   listPets: () => ipcRenderer.invoke('pets:list'),
   installPet: () => ipcRenderer.invoke('pets:install'),
   removePet: (id) => ipcRenderer.invoke('pets:remove', id),
+  activatePet: (id) => ipcRenderer.invoke('pets:activate', id),
+  onSettingsChange: (listener) => {
+    const handler = (_event, settings) => listener(settings)
+    ipcRenderer.on('settings:changed', handler)
+    return () => ipcRenderer.removeListener('settings:changed', handler)
+  },
 
   minimize: () => ipcRenderer.invoke('window:minimize'),
   toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),

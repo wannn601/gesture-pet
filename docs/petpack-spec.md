@@ -54,7 +54,7 @@ mochi/
 | `version` | ✅ | SemVer |
 | `author` | ✅ | 作者或团队名 |
 | `license` | ✅ | SPDX 标识；未填拒绝安装（版权兜底） |
-| `engine` | ✅ | `live2d` \| `rive` \| `sprite` |
+| `engine` | ✅ | `live2d` \| `rive` \| `sprite` \| `video` |
 | `entry` | ✅ | 相对包根的入口文件 |
 | `thumbnail` | ❌ | 相对路径，建议 512×512 |
 | `size` | ❌ | 建议展示尺寸（逻辑像素） |
@@ -144,7 +144,7 @@ mochi/
    └─ placeholder.svg
 ```
 
-```json
+```jsonc
 {
   "spec": "petpack/1",
   "id": "com.example.mochi",
@@ -157,3 +157,16 @@ mochi/
   "emotions": ["idle", "happy"]
 }
 ```
+
+视频宠物把 `engine` 换成 `video`，并用 `video` 字段声明循环片段：
+
+```jsonc
+{
+  "engine": "video",
+  "entry": "loop.mp4",
+  "thumbnail": "poster.jpg",
+  "video": { "idle": "loop.mp4" }
+}
+```
+
+视频必须无音轨、首尾尽量无缝；客户端用 `loop + muted` 播放。
