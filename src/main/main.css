@@ -1161,3 +1161,16 @@
 .wz-summary b {
   font-weight: 600;
 }
+
+.g-preview-banner {
+  position: relative;
+  z-index: 40;
+  flex: none;
+  padding: 9px 16px;
+  text-align: center;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: #7a5a2e;
+  background: #f4e4c9;
+  border-bottom: 1px solid rgba(122, 90, 46, 0.18);
+}

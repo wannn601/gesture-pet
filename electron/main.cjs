@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, globalShortcut, Menu, shell, session, dialog, Tray, nativeImage } = require('electron')
+const { app, BrowserWindow, ipcMain, globalShortcut, Menu, shell, session, dialog, Tray, nativeImage, screen } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 const crypto = require('node:crypto')
@@ -42,9 +42,14 @@ const clampSize = (value) => Math.min(1.4, Math.max(0.7, Number(value) || 1))
 
 function createPetWindow() {
   const scale = clampSize(store?.get()?.desktop?.size ?? 1)
+  const width = Math.round(PET_BASE_WIDTH * scale)
+  const height = Math.round(PET_BASE_HEIGHT * scale)
+  const area = screen.getPrimaryDisplay().workArea
   petWin = new BrowserWindow({
-    width: Math.round(PET_BASE_WIDTH * scale),
-    height: Math.round(PET_BASE_HEIGHT * scale),
+    x: area.x + area.width - width - 28,
+    y: area.y + area.height - height - 28,
+    width,
+    height,
     transparent: true,
     frame: false,
     resizable: false,
@@ -60,6 +65,8 @@ function createPetWindow() {
   hardenWindow(petWin)
   petWin.once('ready-to-show', () => petWin.show())
   petWin.loadURL(`${baseUrl()}/?window=pet`)
+  petTopmost(!(mainWin && !mainWin.isDestroyed() && mainWin.isVisible()))
+
   petWin.on('close', (event) => {
     if (isQuitting) return
     event.preventDefault()
@@ -90,6 +97,11 @@ function createMainWindow() {
     mainWin.show()
     mainWin.focus()
   })
+  // The pet floats above everything; while the manager is in front, put the
+  // pet behind it so it cannot swallow clicks on the settings.
+  mainWin.on('show', () => petTopmost(false))
+  mainWin.on('focus', () => petTopmost(false))
+  mainWin.on('hide', () => petTopmost(true))
   mainWin.loadURL(`${baseUrl()}/?window=main`)
   mainWin.on('close', (event) => {
     if (isQuitting) return
@@ -101,6 +113,11 @@ function createMainWindow() {
     console.log('[gesture-pet] main window closed')
     mainWin = null
   })
+}
+
+function petTopmost(on) {
+  if (!petWin || petWin.isDestroyed()) return
+  petWin.setAlwaysOnTop(on, 'screen-saver')
 }
 
 function broadcastSettings(settings) {
@@ -275,9 +292,9 @@ function registerIpc() {
       const bounds = petWin.getBounds()
       const width = Math.round(PET_BASE_WIDTH * scale)
       const height = Math.round(PET_BASE_HEIGHT * scale)
-      const x = Math.round(bounds.x + (bounds.width - width) / 2)
-      const y = Math.round(bounds.y + (bounds.height - height) / 2)
-      petWin.setBounds({ x, y, width, height })
+      const right = bounds.x + bounds.width
+      const bottom = bounds.y + bounds.height
+      petWin.setBounds({ x: Math.round(right - width), y: Math.round(bottom - height), width, height })
     }
     const next = store.patch({ desktop: { size: scale } })
     broadcastSettings(next)

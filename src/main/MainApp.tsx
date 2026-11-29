@@ -173,6 +173,11 @@ export default function MainApp() {
 
   return (
     <div className="g">
+      {!window.petApi && (
+        <div className="g-preview-banner">
+          预览模式 · 这里只用于看界面，设置不会保存。请在桌面应用窗口里操作。
+        </div>
+      )}
       <header className="g-top">
         <div className="g-brand">
           <span className="g-mark">✳</span>
