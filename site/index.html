@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>手势宠物 · 一个会看懂你手势的桌面宠物</title>
+    <meta
+      name="description"
+      content="Gesture Pet 是一个 Windows 桌面宠物，能看懂 21 种隔空手势，支持视频宠物、自定义图片、语音包和情绪反馈。"
+    />
+    <style>
+      :root {
+        --paper: #ecebe6;
+        --paper-soft: #f5f3ee;
+        --ink: #1d1c19;
+        --muted: #8b8880;
+        --line: rgba(29, 28, 25, 0.14);
+        --serif: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', STSong, SimSun, Georgia, serif;
+        --sans: 'Microsoft YaHei', 'PingFang SC', system-ui, -apple-system, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: radial-gradient(120% 80% at 50% -10%, #f7f6f2 0%, var(--paper) 45%, #e5e4de 100%);
+        color: var(--ink);
+        font-family: var(--sans);
+        line-height: 1.7;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      .wrap {
+        width: min(1120px, calc(100% - 48px));
+        margin: 0 auto;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 72px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.32em;
+      }
+
+      .brand em {
+        font-style: normal;
+        font-size: 8px;
+        letter-spacing: 0.24em;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+
+      nav {
+        display: flex;
+        gap: 28px;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        color: var(--muted);
+      }
+
+      nav a {
+        text-decoration: none;
+      }
+
+      nav a:hover {
+        color: var(--ink);
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 0.9fr 1.1fr;
+        align-items: center;
+        gap: 40px;
+        padding: 84px 0 70px;
+      }
+
+      .kicker {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 8.5px;
+        letter-spacing: 0.26em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .kicker i {
+        width: 26px;
+        height: 1px;
+        background: var(--line);
+      }
+
+      h1 {
+        margin: 24px 0 0;
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: clamp(44px, 6vw, 72px);
+        line-height: 1.12;
+        letter-spacing: 0.01em;
+      }
+
+      h1 span {
+        color: #b98a5e;
+      }
+
+      .lead {
+        max-width: 380px;
+        margin: 26px 0 0;
+        font-size: 13px;
+        color: #6f6b63;
+      }
+
+      .actions {
+        display: flex;
+        gap: 22px;
+        margin-top: 34px;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: #f7f5ef;
+        text-decoration: none;
+        letter-spacing: 0.08em;
+      }
+
+      .btn--ghost {
+        background: none;
+        color: var(--ink);
+        border: 1px solid var(--line);
+      }
+
+      .hero figure {
+        margin: 0;
+        position: relative;
+      }
+
+      .hero img {
+        width: 100%;
+        display: block;
+        border-radius: 4px;
+        -webkit-mask-image: radial-gradient(closest-side, #000 74%, transparent 100%);
+        mask-image: radial-gradient(closest-side, #000 74%, transparent 100%);
+      }
+
+      section {
+        border-top: 1px solid var(--line);
+        padding: 64px 0;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 34px;
+      }
+
+      .section-head h2 {
+        margin: 8px 0 0;
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: clamp(28px, 3.4vw, 40px);
+        letter-spacing: 0.03em;
+      }
+
+      .section-head p {
+        max-width: 320px;
+        margin: 0;
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .chip {
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font-size: 10px;
+        letter-spacing: 0.06em;
+        color: #5c574f;
+      }
+
+      .chip--hot {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #f7f5ef;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 18px;
+      }
+
+      .card {
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+      }
+
+      .card img {
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+        border-radius: 4px;
+        -webkit-mask-image: radial-gradient(closest-side, #000 78%, transparent 100%);
+        mask-image: radial-gradient(closest-side, #000 78%, transparent 100%);
+      }
+
+      .card b {
+        display: block;
+        margin-top: 10px;
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: 17px;
+      }
+
+      .card em {
+        display: block;
+        font-style: normal;
+        font-size: 9px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .shots {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+
+      .shots figure {
+        margin: 0;
+      }
+
+      .shots img {
+        width: 100%;
+        display: block;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+      }
+
+      .shots figcaption {
+        margin-top: 8px;
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 26px;
+      }
+
+      .cols article {
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+      }
+
+      .cols h3 {
+        margin: 0 0 8px;
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: 20px;
+      }
+
+      .cols p {
+        margin: 0;
+        font-size: 11px;
+        color: #6f6b63;
+      }
+
+      .cols code {
+        font-family: Consolas, monospace;
+        font-size: 10px;
+        color: #8a6a4d;
+      }
+
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 34px 0 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        font-size: 9.5px;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+      }
+
+      footer a {
+        text-decoration: none;
+        border-bottom: 1px solid var(--line);
+      }
+
+      @media (max-width: 860px) {
+        .hero {
+          grid-template-columns: 1fr;
+          padding-top: 48px;
+        }
+
+        .shots,
+        .cols {
+          grid-template-columns: 1fr;
+        }
+
+        nav {
+          display: none;
+        }
+
+        .section-head {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="brand">GESTURE PET <em>pet in motion</em></div>
+        <nav>
+          <a href="#gestures">手势</a>
+          <a href="#actions">动作</a>
+          <a href="#interface">界面</a>
+          <a href="#custom">自定义</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="hero" style="border-top: 0">
+          <div>
+            <div class="kicker"><i></i>Windows · 隔空手势</div>
+            <h1>慢慢<br />陪着你<span>.</span></h1>
+            <p class="lead">
+              一个住在桌面上的小猫。比个心，它会歪头看你；张开手掌，它挥爪回应。
+              21 种手势、7 段动作、语音包，全部在本地运行。
+            </p>
+            <div class="actions">
+              <a class="btn" href="https://github.com/wannn601/gesture-pet/releases">下载 Windows 版</a>
+              <a class="btn btn--ghost" href="https://github.com/wannn601/gesture-pet">查看源码 →</a>
+            </div>
+          </div>
+          <figure>
+            <img src="assets/mochi-idle.jpg" alt="麻薯" />
+          </figure>
+        </section>
+
+        <section id="gestures">
+          <div class="section-head">
+            <div>
+              <div class="kicker"><i></i>01 / Gestures</div>
+              <h2>21 种手势</h2>
+            </div>
+            <p>静态手势看手指角度和捏合距离，动态手势看 0.7 秒内的轨迹。MediaPipe 本地推理，画面不出电脑。</p>
+          </div>
+          <div class="chips">
+            <span class="chip chip--hot">张开手掌</span>
+            <span class="chip chip--hot">握拳</span>
+            <span class="chip chip--hot">比心</span>
+            <span class="chip chip--hot">比耶</span>
+            <span class="chip">点赞</span>
+            <span class="chip">点踩</span>
+            <span class="chip">指向</span>
+            <span class="chip">捏合</span>
+            <span class="chip">OK</span>
+            <span class="chip">数字 1</span>
+            <span class="chip">数字 2</span>
+            <span class="chip">数字 3</span>
+            <span class="chip">数字 4</span>
+            <span class="chip">摇滚</span>
+            <span class="chip">手枪</span>
+            <span class="chip">六</span>
+            <span class="chip">向下指</span>
+            <span class="chip">向左挥</span>
+            <span class="chip">向右挥</span>
+            <span class="chip">推掌</span>
+            <span class="chip">挥手</span>
+          </div>
+        </section>
+
+        <section id="actions">
+          <div class="section-head">
+            <div>
+              <div class="kicker"><i></i>02 / Motion</div>
+              <h2>它是这样回应的</h2>
+            </div>
+            <p>每个动作都是生成视频，不是换图。切换时用焦段式溶解，片段会播完再切。</p>
+          </div>
+          <div class="grid">
+            <div class="card">
+              <img src="assets/mochi-idle.jpg" alt="待机" />
+              <b>待机呼吸</b>
+              <em>Idle</em>
+            </div>
+            <div class="card">
+              <img src="assets/mochi-greet.jpg" alt="挥手" />
+              <b>挥爪打招呼</b>
+              <em>Greet</em>
+            </div>
+            <div class="card">
+              <img src="assets/mochi-play.jpg" alt="玩毛线" />
+              <b>玩毛线</b>
+              <em>Play</em>
+            </div>
+            <div class="card">
+              <img src="assets/mochi-hide.jpg" alt="躲起来" />
+              <b>纸箱躲藏</b>
+              <em>Hide</em>
+            </div>
+            <div class="card">
+              <img src="assets/mochi-sleepy.jpg" alt="睡觉" />
+              <b>蜷缩睡觉</b>
+              <em>Sleep</em>
+            </div>
+            <div class="card">
+              <img src="assets/tangerine-idle.jpg" alt="橘子" />
+              <b>第二只宠物</b>
+              <em>Switch</em>
+            </div>
+          </div>
+        </section>
+
+        <section id="interface">
+          <div class="section-head">
+            <div>
+              <div class="kicker"><i></i>03 / Interface</div>
+              <h2>纸白画廊</h2>
+            </div>
+            <p>管理窗用纸白、衬线大字和细线排版；桌宠是一张浮在右下角的肖像卡片。</p>
+          </div>
+          <div class="shots">
+            <figure>
+              <img src="assets/ui-hero.jpg" alt="宠物页" />
+              <figcaption>宠物 · 肖像与动作</figcaption>
+            </figure>
+            <figure>
+              <img src="assets/ui-desktop.jpg" alt="桌面设置" />
+              <figcaption>桌面 · 尺寸 / 声音 / 状态</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section id="custom">
+          <div class="section-head">
+            <div>
+              <div class="kicker"><i></i>04 / Make it yours</div>
+              <h2>换成你的</h2>
+            </div>
+            <p>五个步骤完成配置：选宠物 → 选手势 → 选反馈 → 预览 → 保存。也有四套现成模板。</p>
+          </div>
+          <div class="cols">
+            <article>
+              <h3>配置向导</h3>
+              <p>21 个手势逐个映射到「待机 / 被抚摸 / 开心 / 睡觉」，内置默认、粘人、高冷、活泼四套模板。</p>
+            </article>
+            <article>
+              <h3>自定义宠物</h3>
+              <p>上传 4 张图片当作四种状态，压缩后存在本地，桌宠和管理窗同步生效。</p>
+            </article>
+            <article>
+              <h3>语音包</h3>
+              <p>内置两套合成音，也可以导入文件夹形式的语音包：<code>manifest.json</code> + 音频文件。</p>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <span>GESTURE PET · 本地推理 · 画面不上传</span>
+        <span><a href="https://github.com/wannn601/gesture-pet">GitHub</a> · MIT License</span>
+      </footer>
+    </div>
+  </body>
+</html>

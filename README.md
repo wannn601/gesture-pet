@@ -111,7 +111,6 @@ gesture-pet/
 ```
 
 ## 设计文档
-
 - [docs/prd.md](docs/prd.md) — 产品需求与里程碑
 - [docs/architecture.md](docs/architecture.md) — 架构与技术决策
 - [docs/petpack-spec.md](docs/petpack-spec.md) — 宠物包格式（分享 / 上传 / AI 生成的基础）
