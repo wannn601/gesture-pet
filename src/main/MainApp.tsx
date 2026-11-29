@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { levelFromExp } from '../pet/machine'
 import { MOOD_LABEL, type AppInfo, type Emotion, type PetSettings, type PetSummary } from '../lib/types'
-import { BUILTIN_PETS, EMOTIONS, artSources, getBuiltinPet, isVideoPet, petImage, petPoster, petVideo } from '../lib/pets'
+import { BUILTIN_PETS, EMOTIONS, artSources, clipsOf, getBuiltinPet, isVideoPet, petImage, petPoster, petVideo } from '../lib/pets'
 import { CrossfadeImage } from '../components/CrossfadeImage'
+import { CrossfadeVideo } from '../components/CrossfadeVideo'
 import './main.css'
 
 type Section = 'pet' | 'discover' | 'settings' | 'about'
@@ -124,11 +125,13 @@ export default function MainApp() {
   const playInteraction = useCallback(() => {
     seqTimers.current.forEach((t) => window.clearTimeout(t))
     seqTimers.current = []
-    const seq: Emotion[] = ['happy', 'love', 'play', 'idle']
+    const seq: Emotion[] = isVideoPet(settings.activePet)
+      ? clipsOf(settings.activePet)
+      : ['happy', 'love', 'play', 'idle']
     seq.forEach((emotion, index) => {
       seqTimers.current.push(window.setTimeout(() => setMood(emotion), index * 1100))
     })
-  }, [])
+  }, [settings.activePet])
 
   const backToPet = useCallback(() => {
     window.petApi?.openPet()
@@ -269,22 +272,27 @@ function PetPage({
           <figure className="g-figure">
             <div className="g-art">
               {videoPet ? (
-                <video
-                  className="g-video"
-                  src={petVideo(activePet)}
-                  poster={petPoster(activePet)}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                />
+                <CrossfadeVideo src={petVideo(activePet, mood)} poster={petPoster(activePet, mood)} />
               ) : (
                 <CrossfadeImage src={petImage(activePet, mood)} alt={MOOD_LABEL[mood]} sources={artSources(activePet)} />
               )}
             </div>
           </figure>
 
-          {!videoPet && (
+          {videoPet ? (
+            <div className="g-strip g-strip--chips" role="tablist" aria-label="动作预览">
+              {clipsOf(activePet).map((clip) => (
+                <button
+                  key={clip}
+                  className="g-chip"
+                  data-active={mood === clip}
+                  onClick={() => onMood(clip)}
+                >
+                  {MOOD_LABEL[clip]}
+                </button>
+              ))}
+            </div>
+          ) : (
             <div className="g-strip" role="tablist" aria-label="表情预览">
               {EMOTIONS.map((emotion) => (
                 <button

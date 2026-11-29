@@ -284,6 +284,30 @@
   box-shadow: 0 0 0 1px var(--ink);
 }
 
+.g-strip--chips {
+  gap: 20px;
+  margin-top: 12px;
+}
+
+.g-chip {
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  padding: 3px 0;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+
+.g-chip:hover {
+  color: var(--ink);
+}
+
+.g-chip[data-active='true'] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
 .g-right {
   align-self: center;
   min-height: 320px;

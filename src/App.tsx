@@ -3,8 +3,9 @@ import { PetMachine, levelFromExp, type MachineView } from './pet/machine'
 import { useGesture } from './gesture/useGesture'
 import { DebugPanel } from './components/DebugPanel'
 import { CrossfadeImage } from './components/CrossfadeImage'
+import { CrossfadeVideo } from './components/CrossfadeVideo'
 import { GESTURE_LABELS, MOOD_LABEL, REACTIONS, type Emotion, type GestureId, type PetSettings, type PetStats } from './lib/types'
-import { artSources, getBuiltinPet, isVideoPet, petImage, petPoster, petVideo } from './lib/pets'
+import { artSources, clipsOf, getBuiltinPet, isVideoPet, petImage, petPoster, petVideo } from './lib/pets'
 import './styles.css'
 import './pet-window.css'
 
@@ -82,6 +83,7 @@ function PetApp({
   const timerRef = useRef<number | null>(null)
   const ambientTimer = useRef<number | null>(null)
   const idRef = useRef(0)
+  const activePet = settings.activePet ?? 'mochi'
 
   useEffect(() => {
     machineRef.current.updateSettings(settings)
@@ -149,7 +151,11 @@ function PetApp({
 
   // Gentle auto-play: keep the poses flowing like a looped animation when idle.
   useEffect(() => {
-    const sequence: Emotion[] = ['idle', 'curious', 'greet', 'play', 'happy', 'love', 'sleepy', 'eat', 'hide']
+    const clips = clipsOf(activePet)
+    const sequence: Emotion[] =
+      isVideoPet(activePet) && clips.length > 1
+        ? clips
+        : ['idle', 'curious', 'greet', 'play', 'happy', 'love', 'sleepy', 'eat', 'hide']
     let index = 0
     ambientTimer.current = window.setInterval(() => {
       if (machineRef.current.current().gesture) return
@@ -159,7 +165,7 @@ function PetApp({
     return () => {
       if (ambientTimer.current) window.clearInterval(ambientTimer.current)
     }
-  }, [])
+  }, [activePet])
 
   useEffect(() => {
     if (!window.petApi) return
@@ -184,7 +190,6 @@ function PetApp({
   const { level, into, need } = levelFromExp(stats.exp)
   const emotion: Emotion = view.gesture ? view.emotion : ambient
   const moodText = MOOD_LABEL[emotion]
-  const activePet = settings.activePet ?? 'mochi'
   const builtin = getBuiltinPet(activePet)
   const videoPet = isVideoPet(activePet)
 
@@ -202,6 +207,15 @@ function PetApp({
     <div className="pw">
       <video ref={videoRef} className="video-source" muted playsInline />
 
+      <div className="pw-preload" aria-hidden>
+        {videoPet &&
+          clipsOf(activePet)
+            .filter((clip) => clip !== emotion)
+            .map((clip) => (
+              <video key={clip} src={petVideo(activePet, clip)} preload="auto" muted playsInline />
+            ))}
+      </div>
+
       <div className="pw-card" data-panel={panelOpen} onClick={() => onGesture('Thumb_Up', 1)}>
         <header className="pw-head">
           <span className="pw-name">{builtin.name}</span>
@@ -212,15 +226,7 @@ function PetApp({
           <div className="pw-scale" style={{ '--open': openness } as CSSProperties}>
             <div className="pw-drift">
               {videoPet ? (
-                <video
-                  className="pw-video"
-                  src={petVideo(activePet)}
-                  poster={petPoster(activePet)}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                />
+                <CrossfadeVideo src={petVideo(activePet, emotion)} poster={petPoster(activePet, emotion)} />
               ) : (
                 <CrossfadeImage src={petImage(activePet, emotion)} alt={moodText} sources={artSources(activePet)} />
               )}

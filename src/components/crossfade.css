@@ -9,7 +9,8 @@
   inset: 0;
 }
 
-.xf img {
+.xf img,
+.xf video {
   position: absolute;
   inset: 0;
   width: 100%;
