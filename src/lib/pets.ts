@@ -9,7 +9,6 @@ export interface BuiltinPet {
 
 export const BUILTIN_PETS: BuiltinPet[] = [
   { id: 'mochi', name: '麻薯', latin: 'Mochi · British Shorthair', engine: 'video' },
-  { id: 'tangerine', name: '橘子', latin: 'Tangerine · Kitten', engine: 'video' },
 ]
 
 const BASE = import.meta.env.BASE_URL
@@ -38,9 +37,6 @@ export const PET_CLIPS: Record<string, Partial<Record<Emotion, string>>> = {
     eat: 'eat',
     play: 'play',
     hide: 'hide',
-  },
-  tangerine: {
-    idle: 'idle',
   },
 }
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { GESTURE_LABELS, MOOD_LABEL, PET_STATE_LABEL, STATE_TO_EMOTION, type GestureId, type PetSettings, type PetState } from '../lib/types'
 import { ALL_GESTURES, TEMPLATES, templateById } from '../lib/presets'
 import { getBuiltinPet, petImage } from '../lib/pets'
+import { BUILTIN_PETS } from '../lib/pets'
 
 interface WizardProps {
   settings: PetSettings
@@ -80,16 +81,18 @@ export function Wizard({ settings, onClose, onSave, onUploadCustom, notify }: Wi
         <div className="wz-body">
           {step === 1 && (
             <div className="wz-pets">
-              <button className="wz-pet" data-active={petId === 'mochi'} onClick={() => setPetId('mochi')}>
-                <img src={petImage('mochi', 'idle')} alt="" />
-                <b>麻薯</b>
-                <em>内置 · 5 段视频</em>
-              </button>
-              <button className="wz-pet" data-active={petId === 'tangerine'} onClick={() => setPetId('tangerine')}>
-                <img src={petImage('tangerine', 'idle')} alt="" />
-                <b>橘子</b>
-                <em>内置 · 循环视频</em>
-              </button>
+              {BUILTIN_PETS.map((pet) => (
+                <button
+                  key={pet.id}
+                  className="wz-pet"
+                  data-active={petId === pet.id}
+                  onClick={() => setPetId(pet.id)}
+                >
+                  <img src={petImage(pet.id, 'idle')} alt="" />
+                  <b>{pet.name}</b>
+                  <em>内置 · 视频</em>
+                </button>
+              ))}
               <button
                 className="wz-pet"
                 data-active={petId === 'custom'}
