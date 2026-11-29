@@ -86,6 +86,13 @@ gesture-pet/
 - [docs/architecture.md](docs/architecture.md) — 架构与技术决策
 - [docs/petpack-spec.md](docs/petpack-spec.md) — 宠物包格式（分享 / 上传 / AI 生成的基础）
 
+## 参与贡献
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — 开发环境、分支规范、提交约定
+- [SECURITY.md](SECURITY.md) — 安全问题如何私下报告
+- [ASSETS-LICENSE.md](ASSETS-LICENSE.md) — 代码与宠物素材的许可边界
+- 功能建议、Bug、宠物投稿都有对应的 Issue 模板
+
 ## 常见问题
 
 **Electron 没装上 / `electron.exe` 不存在**

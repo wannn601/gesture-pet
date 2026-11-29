@@ -1,0 +1,102 @@
+name: 宠物投稿
+description: 提交一个可分享的宠物包到 registry
+title: '[pet] '
+labels: ['pet-submission', 'needs-review']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        投稿前请先阅读 [PetPack 规范](../docs/petpack-spec.md) 和 [素材许可说明](../ASSETS-LICENSE.md)。
+        未填写许可证的投稿会被直接关闭。
+
+  - type: input
+    id: name
+    attributes:
+      label: 宠物名称
+      placeholder: 麻薯
+    validations:
+      required: true
+
+  - type: input
+    id: pet-id
+    attributes:
+      label: 包 ID（manifest.id）
+      placeholder: com.example.mochi
+    validations:
+      required: true
+
+  - type: input
+    id: author
+    attributes:
+      label: 作者署名
+      placeholder: your-github-name
+    validations:
+      required: true
+
+  - type: input
+    id: license
+    attributes:
+      label: 许可证（SPDX）
+      placeholder: CC-BY-NC-4.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: engine
+    attributes:
+      label: 引擎
+      options:
+        - live2d
+        - sprite
+        - rive
+    validations:
+      required: true
+
+  - type: input
+    id: download
+    attributes:
+      label: 下载地址
+      description: GitHub Release 或直链 zip
+      placeholder: https://github.com/you/repo/releases/download/v1.0.0/mochi.zip
+    validations:
+      required: true
+
+  - type: input
+    id: sha256
+    attributes:
+      label: SHA-256
+      description: 包的哈希，用于完整性校验
+      placeholder: e3b0c44298fc1c149afbf4c8996fb924...
+    validations:
+      required: true
+
+  - type: textarea
+    id: preview
+    attributes:
+      label: 预览图 / 视频
+      description: 直接拖拽图片进来，或贴链接
+    validations:
+      required: true
+
+  - type: textarea
+    id: gestures
+    attributes:
+      label: 手势映射
+      description: 支持哪些手势、分别是什么反应
+      placeholder: |
+        Open_Palm → 开心
+        ILoveYou → 爱心
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: 权利声明
+      options:
+        - label: 我拥有该宠物的模型、贴图和音效的完整权利，或已获得授权
+          required: true
+        - label: 我同意按所填许可证分发，并允许本项目在 registry 中展示
+          required: true
+        - label: 该包不包含可执行脚本
+          required: true

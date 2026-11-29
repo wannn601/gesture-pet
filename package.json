@@ -12,6 +12,7 @@
     "preview": "npm run build && electron .",
     "typecheck": "tsc --noEmit",
     "test:api": "node scripts/smoke-api.mjs",
+    "check": "npm run typecheck && npm run build && npm run test:api",
     "postinstall": "node scripts/copy-wasm.mjs",
     "fetch:model": "node scripts/fetch-model.mjs",
     "fix:electron": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fix-electron.ps1"

@@ -1,0 +1,55 @@
+name: 功能建议
+description: 想要的新功能、手势或互动方式
+title: '[feat] '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这个模板就是社区留言入口。说清楚「你想解决什么问题」比「请加一个按钮」更有用。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到什么问题
+      description: 描述场景，不要直接给方案
+      placeholder: 工作时想快速让宠物安静下来，现在只能手动点暂停
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你设想的方案
+      placeholder: 比如「双手合十 = 睡觉」
+    validations:
+      required: false
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 考虑过的替代方案
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及模块
+      multiple: true
+      options:
+        - 手势识别
+        - 宠物动画
+        - 情绪 / 记忆 / 成长
+        - 宠物包 / 分享
+        - 主界面 / 设置
+        - 本地 API / 插件
+        - 其他
+
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: 参与意愿
+      options:
+        - label: 我愿意提交 PR 实现它
+          required: false
