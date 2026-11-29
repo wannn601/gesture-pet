@@ -1,0 +1,292 @@
+.pet {
+  position: relative;
+  width: 248px;
+  margin: 0 auto;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.pet-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 18px 22px rgba(60, 45, 35, 0.18));
+}
+
+.pet-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 150px;
+  height: 22px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, rgba(90, 70, 55, 0.22), transparent 70%);
+  filter: blur(2px);
+}
+
+.pet-tail {
+  transform-box: fill-box;
+  transform-origin: 8% 85%;
+}
+
+.pet-head {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+}
+
+.pet-eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+/* ---------- base motion ---------- */
+
+.pet[data-emotion='idle'] .pet-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: breathe 4s ease-in-out infinite;
+}
+
+.pet[data-emotion='idle'] .pet-tail {
+  animation: tail-wag 3.2s ease-in-out infinite;
+}
+
+.pet[data-emotion='idle'] .pet-eyes {
+  animation: blink 5.5s infinite;
+}
+
+.pet[data-emotion='curious'] .pet-head {
+  animation: tilt 2.6s ease-in-out infinite;
+}
+
+.pet[data-emotion='curious'] .pet-eyes {
+  animation: blink 6s infinite;
+}
+
+.pet[data-emotion='happy'] .pet-body,
+.pet[data-emotion='play'] .pet-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hop 0.62s ease-in-out infinite;
+}
+
+.pet[data-emotion='happy'] .pet-tail,
+.pet[data-emotion='play'] .pet-tail,
+.pet[data-emotion='love'] .pet-tail {
+  animation: tail-wag-fast 0.7s ease-in-out infinite;
+}
+
+.pet[data-emotion='scared'] .pet-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: shake 0.24s linear infinite;
+}
+
+.pet[data-emotion='scared'] .pet-head {
+  transform: translateY(4px) scale(0.97);
+}
+
+.pet[data-emotion='love'] .pet-head {
+  animation: sway 2.2s ease-in-out infinite;
+}
+
+.pet[data-emotion='sad'] .pet-head {
+  transform: translateY(7px) rotate(-2deg);
+}
+
+.pet[data-emotion='sad'] .pet-body {
+  transform: translateY(4px);
+}
+
+.pet[data-emotion='sleepy'] .pet-head {
+  transform: translateY(8px) rotate(3deg);
+}
+
+.pet[data-emotion='sleepy'] .pet-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: breathe 6s ease-in-out infinite;
+}
+
+/* ---------- overlays ---------- */
+
+.pet-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.pet-fx span {
+  position: absolute;
+  top: 58%;
+  font-size: 22px;
+  animation: float-up 1.8s ease-out infinite;
+  opacity: 0;
+}
+
+.pet-fx[data-fx='tear'] span {
+  top: 38%;
+  font-size: 16px;
+  animation: drip 1.6s ease-in infinite;
+}
+
+.pet-fx[data-fx='sweat'] span {
+  top: 30%;
+  left: 76% !important;
+  font-size: 18px;
+  animation: drip 1.4s ease-in infinite;
+}
+
+.pet-fx[data-fx='zzz'] span {
+  top: 22%;
+  left: 72% !important;
+  animation: float-up 2.8s ease-out infinite;
+}
+
+.pet-fx[data-fx='sparkle'] span {
+  top: 40%;
+  font-size: 18px;
+  animation: twinkle 1.1s ease-in-out infinite;
+}
+
+.pet-fx[data-fx='note'] span {
+  top: 30%;
+  font-size: 20px;
+  animation: float-up 2.2s ease-out infinite;
+}
+
+/* ---------- keyframes ---------- */
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.035);
+  }
+}
+
+@keyframes blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes tail-wag {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes tail-wag-fast {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-10px) scale(1.02, 0.98);
+  }
+  60% {
+    transform: translateY(0) scale(0.99, 1.01);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes tilt {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-64px) scale(1.15);
+  }
+}
+
+@keyframes drip {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(34px);
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.5) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(18deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet * {
+    animation: none !important;
+  }
+}

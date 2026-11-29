@@ -1,0 +1,118 @@
+# Gesture Pet
+
+隔空手势驱动的 Windows 桌面宠物。对着摄像头比手势，毛茸茸的小猫会用情绪和动作回应你。
+
+> 当前是 **M1 垂直切片**：MediaPipe 手势识别 + 一只占位小猫 + 透明置顶窗口 + 本地 API。
+> 美术占位是 SVG，正式版会替换为 Live2D / 3D 模型（参考图风格：拟真毛茸茸幼猫）。
+
+## 快速开始
+
+```bash
+npm install        # 安装依赖，并自动把 MediaPipe wasm 复制到 public/wasm
+npm run fetch:model # 下载手势模型到 public/models（约 8 MB）
+npm run dev        # 启动 Vite + Electron
+```
+
+首次启动会弹出摄像头权限，允许后站在摄像头前 40–80cm，手势保持 0.5 秒左右。
+
+生产模式验证：
+
+```bash
+npm run preview    # 构建产物 + Electron（通过本地 HTTP 端口加载，摄像头可用）
+```
+
+## 手势 → 反应
+
+| 手势 | 反应 |
+|---|---|
+| 张开手掌 | 开心、摇尾巴 |
+| 握拳 | 害怕、缩起来 |
+| 比心 (🤟 ILoveYou) | 爱心、转圈 |
+| 比耶 | 想玩、蹦跳 |
+| 点赞 | 被夸、冒星星 |
+| 点踩 | 委屈、掉眼泪 |
+| 指向 | 好奇、歪头 |
+
+调试面板里提供「手动测试」按钮，不接摄像头也能看动画。
+
+## 快捷键
+
+| 快捷键 | 作用 |
+|---|---|
+| `Ctrl+Alt+P` | 切换点击穿透（宠物不挡鼠标） |
+| `Ctrl+Alt+Q` | 退出 |
+
+## 本地 API
+
+应用启动后监听 `127.0.0.1:47821`（被占用会自动顺延），用于后续的模型上传、插件和社区集成。
+
+```bash
+curl http://127.0.0.1:47821/api/health
+```
+
+除 `/api/health` 外都需要 `x-api-token` 请求头。Token 路径会打印在启动日志里，也可以在
+`%APPDATA%/gesture-pet/api-token.txt` 找到。
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/health` | 探活，公开 |
+| GET | `/api/settings` | 读取设置（含功能开关） |
+| PUT | `/api/settings` | 局部更新设置 |
+| GET | `/api/pets` | 已安装宠物列表 |
+| POST | `/api/pets/install` | `{ "sourcePath": "D:/pets/mochi" }` 安装宠物包 |
+| DELETE | `/api/pets/:id` | 卸载 |
+| POST | `/api/events` | 上报互动事件 |
+
+自检脚本：`npm run test:api`
+
+## 目录结构
+
+```
+gesture-pet/
+├─ electron/         主进程：窗口、托盘、本地 API、设置持久化
+├─ src/
+│  ├─ gesture/       MediaPipe 封装 + 去抖 + 冷却
+│  ├─ pet/           情绪状态机 + 占位宠物渲染
+│  ├─ components/    调试面板
+│  └─ lib/           类型与契约
+├─ scripts/          wasm 复制、模型下载、API 自检
+├─ public/           模型与 wasm（不入 git）
+└─ docs/             PRD、架构、PetPack 规范
+```
+
+## 设计文档
+
+- [docs/prd.md](docs/prd.md) — 产品需求与里程碑
+- [docs/architecture.md](docs/architecture.md) — 架构与技术决策
+- [docs/petpack-spec.md](docs/petpack-spec.md) — 宠物包格式（分享 / 上传 / AI 生成的基础）
+
+## 常见问题
+
+**Electron 没装上 / `electron.exe` 不存在**
+
+`npm install` 时 Electron 二进制可能因网络或 npm 可选依赖 bug 失败。用内置脚本补装：
+
+```powershell
+npm run fix:electron
+```
+
+脚本会从 npmmirror 下载对应版本并解压到 `node_modules/electron/dist`。
+
+**摄像头打不开**
+
+- 检查 Windows 设置 → 隐私 → 摄像头，允许桌面应用访问。
+- 生产模式必须通过本地端口加载（`npm run preview`），直接开 `file://` 拿不到摄像头。
+- 摄像头被会议软件占用时，先关掉占用方再点「开启摄像头」。
+
+**识别不稳定**
+
+- 手离摄像头 40–80cm，正面光，背景别太乱。
+- 调试面板可看到实时 fps 与置信度；必要时调低 `minConfidence`。
+
+## 已知限制（M1）
+
+- 宠物是 SVG 占位，不是最终美术。
+- 记忆用 `events.jsonl` 追加，成长/情绪是简化模型；SQLite 迁移在 M3。
+- 模型上传只接受**目录**，zip 解压与安全校验在 M2。
+- 未做打包（installer）、托盘、开机自启，M4 处理。
+- 识别依赖光照和距离，逆光/太远会掉帧。
