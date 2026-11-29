@@ -4,13 +4,15 @@ import './crossfade.css'
 interface CrossfadeVideoProps {
   src: string
   poster?: string
+  loop?: boolean
 }
 
 /**
- * Same bloom dissolve as CrossfadeImage, but for looping clips. The outgoing
- * clip keeps playing while the incoming one grows in from the centre.
+ * A focus-pull dissolve between clips: the outgoing frame blurs back while the
+ * incoming one eases into focus, with a soft highlight in the middle that hides
+ * the pose mismatch. No circular wipe, so it reads as one continuous shot.
  */
-export function CrossfadeVideo({ src, poster }: CrossfadeVideoProps) {
+export function CrossfadeVideo({ src, poster, loop = true }: CrossfadeVideoProps) {
   const [back, setBack] = useState<string | null>(null)
   const previous = useRef(src)
 
@@ -18,14 +20,15 @@ export function CrossfadeVideo({ src, poster }: CrossfadeVideoProps) {
     if (previous.current === src) return
     setBack(previous.current)
     previous.current = src
-    const timer = window.setTimeout(() => setBack(null), 1000)
+    const timer = window.setTimeout(() => setBack(null), 1500)
     return () => window.clearTimeout(timer)
   }, [src])
 
   return (
-    <div className="xf">
-      {back && <video className="xf-back" src={back} autoPlay loop muted playsInline />}
-      <video key={src} className="xf-front" src={src} poster={poster} autoPlay loop muted playsInline />
+    <div className="xv">
+      {back && <video className="xv-back" src={back} autoPlay muted playsInline />}
+      <video key={src} className="xv-front" src={src} poster={poster} autoPlay loop={loop} muted playsInline />
+      <i className="xv-veil" aria-hidden />
     </div>
   )
 }

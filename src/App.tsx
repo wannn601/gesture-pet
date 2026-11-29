@@ -5,7 +5,7 @@ import { DebugPanel } from './components/DebugPanel'
 import { CrossfadeImage } from './components/CrossfadeImage'
 import { CrossfadeVideo } from './components/CrossfadeVideo'
 import { GESTURE_LABELS, MOOD_LABEL, REACTIONS, type Emotion, type GestureId, type PetSettings, type PetStats } from './lib/types'
-import { artSources, clipsOf, getBuiltinPet, isVideoPet, petImage, petPoster, petVideo } from './lib/pets'
+import { artSources, clipFor, clipsOf, getBuiltinPet, isVideoPet, petImage, petPoster, petVideo } from './lib/pets'
 import './styles.css'
 import './pet-window.css'
 
@@ -108,11 +108,12 @@ function PetApp({
       )
 
       if (timerRef.current) window.clearTimeout(timerRef.current)
+      const reaction = REACTIONS[gesture]
+      const holdMs = Math.max(reaction.durationMs, 4200)
       timerRef.current = window.setTimeout(() => {
         setView(machineRef.current.tick(performance.now()))
-      }, REACTIONS[gesture].durationMs + 80)
+      }, holdMs + 80)
 
-      const reaction = REACTIONS[gesture]
       const event = {
         type: 'gesture' as const,
         gesture,
@@ -161,7 +162,7 @@ function PetApp({
       if (machineRef.current.current().gesture) return
       index = (index + 1) % sequence.length
       setAmbient(sequence[index])
-    }, 4600)
+    }, 6500)
     return () => {
       if (ambientTimer.current) window.clearInterval(ambientTimer.current)
     }
@@ -226,7 +227,11 @@ function PetApp({
           <div className="pw-scale" style={{ '--open': openness } as CSSProperties}>
             <div className="pw-drift">
               {videoPet ? (
-                <CrossfadeVideo src={petVideo(activePet, emotion)} poster={petPoster(activePet, emotion)} />
+                <CrossfadeVideo
+                  src={petVideo(activePet, emotion)}
+                  poster={petPoster(activePet, emotion)}
+                  loop={clipFor(activePet, emotion) === 'idle'}
+                />
               ) : (
                 <CrossfadeImage src={petImage(activePet, emotion)} alt={moodText} sources={artSources(activePet)} />
               )}

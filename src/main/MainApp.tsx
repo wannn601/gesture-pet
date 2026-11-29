@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { levelFromExp } from '../pet/machine'
 import { MOOD_LABEL, type AppInfo, type Emotion, type PetSettings, type PetSummary } from '../lib/types'
-import { BUILTIN_PETS, EMOTIONS, artSources, clipsOf, getBuiltinPet, isVideoPet, petImage, petPoster, petVideo } from '../lib/pets'
+import { BUILTIN_PETS, EMOTIONS, artSources, clipFor, clipsOf, getBuiltinPet, isVideoPet, petImage, petPoster, petVideo } from '../lib/pets'
 import { CrossfadeImage } from '../components/CrossfadeImage'
 import { CrossfadeVideo } from '../components/CrossfadeVideo'
 import './main.css'
@@ -129,7 +129,7 @@ export default function MainApp() {
       ? clipsOf(settings.activePet)
       : ['happy', 'love', 'play', 'idle']
     seq.forEach((emotion, index) => {
-      seqTimers.current.push(window.setTimeout(() => setMood(emotion), index * 1100))
+      seqTimers.current.push(window.setTimeout(() => setMood(emotion), index * 1500))
     })
   }, [settings.activePet])
 
@@ -272,7 +272,11 @@ function PetPage({
           <figure className="g-figure">
             <div className="g-art">
               {videoPet ? (
-                <CrossfadeVideo src={petVideo(activePet, mood)} poster={petPoster(activePet, mood)} />
+                <CrossfadeVideo
+                  src={petVideo(activePet, mood)}
+                  poster={petPoster(activePet, mood)}
+                  loop={clipFor(activePet, mood) === 'idle'}
+                />
               ) : (
                 <CrossfadeImage src={petImage(activePet, mood)} alt={MOOD_LABEL[mood]} sources={artSources(activePet)} />
               )}
