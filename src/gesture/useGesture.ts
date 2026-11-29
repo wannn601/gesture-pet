@@ -3,6 +3,7 @@ import { FilesetResolver, GestureRecognizer } from '@mediapipe/tasks-vision'
 import type { GestureId, PetSettings } from '../lib/types'
 import { extractFeatures, type HandFeatures } from './features'
 import { classifyStatic } from './static'
+import { classifyDynamic, type MotionSample } from './dynamic'
 
 export type GestureStatus = 'idle' | 'loading' | 'running' | 'error'
 
@@ -42,6 +43,7 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
   const bufferRef = useRef<string[]>([])
   const lastEmitRef = useRef(0)
   const lastFeaturesAtRef = useRef(0)
+  const samplesRef = useRef<MotionSample[]>([])
   const genRef = useRef(0)
 
   const settingsRef = useRef(settings)
@@ -73,6 +75,7 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
     setFps(0)
     setOpenness(0)
     setFeatures(null)
+    samplesRef.current = []
   }, [])
 
   const start = useCallback(async () => {
@@ -151,6 +154,15 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
 
         if (landmarks && landmarks.length >= 21) {
           nextFeatures = extractFeatures(landmarks)
+          const palm = landmarks[9]
+          samplesRef.current.push({
+            t: now,
+            x: palm.x,
+            y: palm.y,
+            span: Math.hypot(landmarks[0].x - palm.x, landmarks[0].y - palm.y),
+          })
+          if (samplesRef.current.length > 48) samplesRef.current.shift()
+
           const custom = classifyStatic(nextFeatures)
           if (custom.gesture) {
             detected = custom.gesture
@@ -159,7 +171,17 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
           const nextOpenness = nextFeatures.openness
           setOpenness((prev) => (Math.abs(prev - nextOpenness) > 0.04 ? nextOpenness : prev))
         } else {
+          samplesRef.current = []
           setOpenness(0)
+        }
+
+        // Motion gestures take priority while the hand is actually travelling.
+        const motion = nextFeatures
+          ? classifyDynamic(samplesRef.current, now)
+          : { gesture: null as GestureId | null, confidence: 0 }
+        if (motion.gesture) {
+          detected = motion.gesture
+          confidence = motion.confidence
         }
 
         if (!detected) {
@@ -183,19 +205,27 @@ export function useGesture(settings: PetSettings, onGesture: (gesture: GestureId
           setCurrent(null)
         }
 
-        // Debounce: require N consecutive identical detections.
-        const buffer = bufferRef.current
-        buffer.push(detected ?? NONE)
-        if (buffer.length > settingsRef.current.gesture.stableFrames) buffer.shift()
-
-        const stable = settingsRef.current.gesture.stableFrames
-        if (buffer.length === stable) {
-          const first = buffer[0]
-          const allSame = first !== NONE && buffer.every((g) => g === first)
-          if (allSame && now - lastEmitRef.current > 600) {
+        if (motion.gesture) {
+          if (now - lastEmitRef.current > 800) {
             lastEmitRef.current = now
             bufferRef.current = []
-            callbackRef.current(first as GestureId, confidence)
+            callbackRef.current(motion.gesture, motion.confidence)
+          }
+        } else {
+          // Debounce: require N consecutive identical detections.
+          const buffer = bufferRef.current
+          buffer.push(detected ?? NONE)
+          if (buffer.length > settingsRef.current.gesture.stableFrames) buffer.shift()
+
+          const stable = settingsRef.current.gesture.stableFrames
+          if (buffer.length === stable) {
+            const first = buffer[0]
+            const allSame = first !== NONE && buffer.every((g) => g === first)
+            if (allSame && now - lastEmitRef.current > 600) {
+              lastEmitRef.current = now
+              bufferRef.current = []
+              callbackRef.current(first as GestureId, confidence)
+            }
           }
         }
 

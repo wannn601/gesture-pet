@@ -28,8 +28,20 @@ export function classifyStatic(features: HandFeatures): StaticResult {
 
   const spread = count([e.index, e.middle, e.ring, e.pinky])
 
+  if (e.thumb && e.index && !e.middle && !e.ring && !e.pinky) {
+    return { gesture: 'Gun', confidence: 0.9, note: 'thumb + index' }
+  }
+
+  if (e.thumb && e.pinky && !e.index && !e.middle && !e.ring) {
+    return { gesture: 'Six', confidence: 0.9, note: 'thumb + pinky' }
+  }
+
   if (!e.thumb && e.index && e.pinky && !e.middle && !e.ring) {
     return { gesture: 'Rock', confidence: 0.92, note: 'index + pinky' }
+  }
+
+  if (!e.thumb && spread === 4) {
+    return { gesture: 'Four', confidence: 0.92, note: 'four fingers, thumb tucked' }
   }
 
   if (spread === 4 && e.thumb) {
@@ -49,6 +61,9 @@ export function classifyStatic(features: HandFeatures): StaticResult {
   }
 
   if (e.index && !e.middle && !e.ring && !e.pinky) {
+    if (features.indexDown) {
+      return { gesture: 'Pointing_Down', confidence: 0.85, note: 'index points down' }
+    }
     return { gesture: 'One', confidence: 0.9, note: 'index only' }
   }
 

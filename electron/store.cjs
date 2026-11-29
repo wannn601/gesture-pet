@@ -4,6 +4,13 @@ const path = require('node:path')
 const DEFAULTS = {
   port: 47821,
   activePet: 'mochi',
+  desktop: {
+    size: 1,
+    sound: true,
+    vibration: false,
+  },
+  mapping: {},
+  customPet: null,
   features: {
     emotion: true,
     memory: true,

@@ -15,6 +15,8 @@ export interface HandFeatures {
   pinchRatio: number
   /** index-tip to wrist distance, normalised by palm width (fist ≈ 0.7, pinch ≈ 1.1) */
   indexReach: number
+  /** true when the index tip is clearly below the wrist (pointing down) */
+  indexDown: boolean
   /** palm width in normalised units, useful for tuning */
   palmWidth: number
   /** 0 = fist, 1 = fully spread */
@@ -69,10 +71,11 @@ export function extractFeatures(landmarks: Landmark[]): HandFeatures {
 
   const pinchRatio = distance(landmarks[4], landmarks[8]) / palmWidth
   const indexReach = distance(landmarks[0], landmarks[8]) / palmWidth
+  const indexDown = landmarks[8].y > landmarks[0].y + 0.1
 
   const tips = [4, 8, 12, 16, 20]
   const avgTip = tips.reduce((sum, i) => sum + distance(landmarks[0], landmarks[i]), 0) / tips.length
   const openness = Math.min(1, Math.max(0, (avgTip / Math.max(distance(landmarks[0], landmarks[9]), 1e-6) - 1.25) / 0.75))
 
-  return { extended, angles: angle, pinchRatio, indexReach, palmWidth, openness }
+  return { extended, angles: angle, pinchRatio, indexReach, indexDown, palmWidth, openness }
 }

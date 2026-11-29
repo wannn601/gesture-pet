@@ -32,4 +32,7 @@ contextBridge.exposeInMainWorld('petApi', {
 
   openPath: (target) => ipcRenderer.invoke('shell:open-path', target),
   openExternal: (url) => ipcRenderer.invoke('shell:open-external', url),
+
+  setPetSize: (scale) => ipcRenderer.invoke('window:set-pet-size', scale),
+  pickImages: (count) => ipcRenderer.invoke('dialog:read-images', count),
 })

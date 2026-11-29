@@ -42,8 +42,6 @@ export const PET_CLIPS: Record<string, Partial<Record<Emotion, string>>> = {
   },
 }
 
-const dirOf = (id?: string | null) => (getBuiltinPet(id).id === 'tangerine' ? 'tangerine' : 'mochi')
-
 export function getBuiltinPet(id?: string | null): BuiltinPet {
   return BUILTIN_PETS.find((pet) => pet.id === id) ?? BUILTIN_PETS[0]
 }
@@ -73,15 +71,19 @@ export function clipFor(id: string | null | undefined, mood: Emotion): string {
 }
 
 export function petImage(id: string | null | undefined, mood: Emotion): string {
-  return `${BASE}pets/${dirOf(id)}/${clipFor(id, mood)}.jpg`
+  const pet = getBuiltinPet(id).id
+  if (pet === 'tangerine') return `${BASE}pets/tangerine/poster.jpg`
+  return `${BASE}pets/mochi/${clipFor(id, mood)}.jpg`
 }
 
 export function petVideo(id: string | null | undefined, mood: Emotion = 'idle'): string {
-  return `${BASE}pets/${dirOf(id)}/${clipFor(id, mood)}.mp4`
+  const pet = getBuiltinPet(id).id
+  if (pet === 'tangerine') return `${BASE}pets/tangerine/loop.mp4`
+  return `${BASE}pets/mochi/${clipFor(id, mood)}.mp4`
 }
 
 export function petPoster(id?: string | null, mood: Emotion = 'idle'): string {
-  return `${BASE}pets/${dirOf(id)}/${clipFor(id, mood)}.jpg`
+  return petImage(id, mood)
 }
 
 export function artSources(id?: string | null): string[] {

@@ -12,6 +12,44 @@ export type GestureId =
   | 'Two'
   | 'Three'
   | 'Rock'
+  | 'Gun'
+  | 'Six'
+  | 'Four'
+  | 'Pointing_Down'
+  | 'Swipe_Left'
+  | 'Swipe_Right'
+  | 'Push'
+  | 'Wave'
+
+export type PetState = 'idle' | 'pet' | 'happy' | 'sleep'
+
+export const PET_STATE_LABEL: Record<PetState, string> = {
+  idle: '待机',
+  pet: '被抚摸',
+  happy: '开心',
+  sleep: '睡觉',
+}
+
+export const STATE_TO_EMOTION: Record<PetState, Emotion> = {
+  idle: 'idle',
+  pet: 'curious',
+  happy: 'greet',
+  sleep: 'sleepy',
+}
+
+export const EMOTION_TO_STATE: Record<Emotion, PetState> = {
+  idle: 'idle',
+  greet: 'happy',
+  happy: 'happy',
+  love: 'pet',
+  play: 'happy',
+  curious: 'pet',
+  eat: 'idle',
+  hide: 'idle',
+  sleepy: 'sleep',
+  sad: 'idle',
+  scared: 'idle',
+}
 
 export type Emotion =
   | 'idle'
@@ -65,6 +103,14 @@ export const GESTURE_LABELS: Record<GestureId, string> = {
   Two: '数字二',
   Three: '数字三',
   Rock: '摇滚',
+  Gun: '手枪',
+  Six: '六',
+  Four: '数字四',
+  Pointing_Down: '向下指',
+  Swipe_Left: '向左挥',
+  Swipe_Right: '向右挥',
+  Push: '推掌',
+  Wave: '挥手',
 }
 
 export const REACTIONS: Record<GestureId, Reaction> = {
@@ -81,12 +127,31 @@ export const REACTIONS: Record<GestureId, Reaction> = {
   Two: { emotion: 'play', overlay: 'note', label: '比个二', affectionDelta: 2, countsForGrowth: true, durationMs: 2600 },
   Three: { emotion: 'greet', overlay: 'sparkle', label: '三', affectionDelta: 2, countsForGrowth: true, durationMs: 2600 },
   Rock: { emotion: 'play', overlay: 'sparkle', label: '摇滚', affectionDelta: 3, countsForGrowth: true, durationMs: 2800 },
+  Gun: { emotion: 'play', overlay: 'sparkle', label: 'biu', affectionDelta: 2, countsForGrowth: true, durationMs: 2600 },
+  Six: { emotion: 'happy', overlay: 'note', label: '六', affectionDelta: 2, countsForGrowth: true, durationMs: 2600 },
+  Four: { emotion: 'curious', overlay: 'none', label: '四', affectionDelta: 1, countsForGrowth: true, durationMs: 2400 },
+  Pointing_Down: { emotion: 'curious', overlay: 'none', label: '看下面', affectionDelta: 1, countsForGrowth: true, durationMs: 2400 },
+  Swipe_Left: { emotion: 'play', overlay: 'sparkle', label: '往左', affectionDelta: 2, countsForGrowth: true, durationMs: 2600 },
+  Swipe_Right: { emotion: 'play', overlay: 'sparkle', label: '往右', affectionDelta: 2, countsForGrowth: true, durationMs: 2600 },
+  Push: { emotion: 'scared', overlay: 'sweat', label: '别推我', affectionDelta: -2, countsForGrowth: true, durationMs: 2800 },
+  Wave: { emotion: 'greet', overlay: 'none', label: '你好呀', affectionDelta: 3, countsForGrowth: true, durationMs: 3000 },
 }
 
 export interface FeatureToggles {
   emotion: boolean
   memory: boolean
   growth: boolean
+}
+
+export interface DesktopSettings {
+  size: number
+  sound: boolean
+  vibration: boolean
+}
+
+export interface CustomPet {
+  name: string
+  states: Record<PetState, string>
 }
 
 export interface PetSettings {
@@ -98,6 +163,9 @@ export interface PetSettings {
     stableFrames: number
     cooldownMs: number
   }
+  desktop: DesktopSettings
+  mapping: Partial<Record<GestureId, PetState>>
+  customPet: CustomPet | null
   pet: {
     name: string
     affection: number
@@ -137,6 +205,8 @@ export interface Bridge {
   removePet(id: string): Promise<{ pets: PetSummary[] }>
   activatePet(id: string): Promise<PetSettings>
   onSettingsChange(listener: (settings: PetSettings) => void): () => void
+  setPetSize(scale: number): Promise<void>
+  pickImages(count: number): Promise<{ canceled: boolean; images?: string[] }>
 
   minimize(): Promise<void>
   toggleMaximize(): Promise<boolean>

@@ -4,7 +4,7 @@ import { useGesture } from './gesture/useGesture'
 import { DebugPanel } from './components/DebugPanel'
 import { CrossfadeImage } from './components/CrossfadeImage'
 import { CrossfadeVideo } from './components/CrossfadeVideo'
-import { GESTURE_LABELS, MOOD_LABEL, REACTIONS, type Emotion, type GestureId, type PetSettings, type PetStats } from './lib/types'
+import { EMOTION_TO_STATE, GESTURE_LABELS, MOOD_LABEL, REACTIONS, STATE_TO_EMOTION, type Emotion, type GestureId, type PetSettings, type PetState, type PetStats } from './lib/types'
 import { artSources, clipFor, clipsOf, getBuiltinPet, isVideoPet, petImage, petPoster, petVideo } from './lib/pets'
 import './styles.css'
 import './pet-window.css'
@@ -13,6 +13,9 @@ const FALLBACK_SETTINGS: PetSettings = {
   port: 47821,
   activePet: 'mochi',
   features: { emotion: true, memory: true, growth: false },
+  desktop: { size: 1, sound: true, vibration: false },
+  mapping: {},
+  customPet: null,
   gesture: { minConfidence: 0.6, stableFrames: 5, cooldownMs: 3000 },
   pet: { name: '麻薯', affection: 50, energy: 80, exp: 0 },
 }
@@ -22,6 +25,29 @@ interface LogEntry {
   time: string
   gesture: string
   label: string
+}
+
+function playChime(state: PetState) {
+  try {
+    const ctx = new AudioContext()
+    void ctx.resume()
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    const base = state === 'happy' ? 660 : state === 'sleep' ? 300 : state === 'pet' ? 520 : 440
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(base, ctx.currentTime)
+    osc.frequency.exponentialRampToValueAtTime(base * 1.3, ctx.currentTime + 0.12)
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + 0.02)
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.26)
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start()
+    osc.stop(ctx.currentTime + 0.3)
+    osc.onended = () => ctx.close()
+  } catch {
+    /* audio not available */
+  }
 }
 
 export default function App() {
@@ -80,6 +106,7 @@ function PetApp({
   const [log, setLog] = useState<LogEntry[]>([])
   const [panelOpen, setPanelOpen] = useState(false)
   const [clickThrough, setClickThrough] = useState(false)
+  const [shake, setShake] = useState(false)
   const timerRef = useRef<number | null>(null)
   const ambientTimer = useRef<number | null>(null)
   const idRef = useRef(0)
@@ -94,7 +121,9 @@ function PetApp({
       const applied = machineRef.current.react(gesture, performance.now())
       if (!applied) return
 
-      setView(applied.view)
+      const mapped = settings.mapping?.[gesture]
+      const nextView = mapped ? { ...applied.view, emotion: STATE_TO_EMOTION[mapped] } : applied.view
+      setView(nextView)
       setLog((prev) =>
         [
           {
@@ -106,6 +135,13 @@ function PetApp({
           ...prev,
         ].slice(0, 30),
       )
+
+      const feedbackState = mapped ?? EMOTION_TO_STATE[nextView.emotion]
+      if (settings.desktop?.sound) playChime(feedbackState)
+      if (settings.desktop?.vibration) {
+        setShake(true)
+        window.setTimeout(() => setShake(false), 420)
+      }
 
       if (timerRef.current) window.clearTimeout(timerRef.current)
       const reaction = REACTIONS[gesture]
@@ -136,7 +172,7 @@ function PetApp({
         }))
       }
     },
-    [settings.features.growth],
+    [settings.features.growth, settings.mapping, settings.desktop.sound, settings.desktop.vibration],
   )
 
   const gesture = useGesture(settings, onGesture)
@@ -154,9 +190,11 @@ function PetApp({
   useEffect(() => {
     const clips = clipsOf(activePet)
     const sequence: Emotion[] =
-      isVideoPet(activePet) && clips.length > 1
-        ? clips
-        : ['idle', 'curious', 'greet', 'play', 'happy', 'love', 'sleepy', 'eat', 'hide']
+      activePet === 'custom'
+        ? ['idle', 'curious', 'greet', 'sleepy']
+        : isVideoPet(activePet) && clips.length > 1
+          ? clips
+          : ['idle', 'curious', 'greet', 'play', 'happy', 'love', 'sleepy', 'eat', 'hide']
     let index = 0
     ambientTimer.current = window.setInterval(() => {
       if (machineRef.current.current().gesture) return
@@ -191,8 +229,12 @@ function PetApp({
   const { level, into, need } = levelFromExp(stats.exp)
   const emotion: Emotion = view.gesture ? view.emotion : ambient
   const moodText = MOOD_LABEL[emotion]
+  const isCustom = activePet === 'custom' && !!settings.customPet
+  const custom = isCustom ? settings.customPet : null
   const builtin = getBuiltinPet(activePet)
-  const videoPet = isVideoPet(activePet)
+  const videoPet = !isCustom && isVideoPet(activePet)
+  const customState = EMOTION_TO_STATE[emotion]
+  const displayName = custom?.name || builtin.name
 
   const hint =
     view.label ||
@@ -217,16 +259,22 @@ function PetApp({
             ))}
       </div>
 
-      <div className="pw-card" data-panel={panelOpen} onClick={() => onGesture('Thumb_Up', 1)}>
+      <div className="pw-card" data-panel={panelOpen} data-shake={shake} onClick={() => onGesture('Thumb_Up', 1)}>
         <header className="pw-head">
-          <span className="pw-name">{builtin.name}</span>
+          <span className="pw-name">{displayName}</span>
           <span className="pw-mood">{moodText}</span>
         </header>
 
         <figure className="pw-figure">
           <div className="pw-scale" style={{ '--open': openness } as CSSProperties}>
             <div className="pw-drift">
-              {videoPet ? (
+              {custom ? (
+                <CrossfadeImage
+                  src={custom.states[customState]}
+                  alt={moodText}
+                  sources={Object.values(custom.states)}
+                />
+              ) : videoPet ? (
                 <CrossfadeVideo
                   src={petVideo(activePet, emotion)}
                   poster={petPoster(activePet, emotion)}

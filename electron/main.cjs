@@ -36,10 +36,15 @@ function hardenWindow(win) {
   })
 }
 
+const PET_BASE_WIDTH = 420
+const PET_BASE_HEIGHT = 580
+const clampSize = (value) => Math.min(1.4, Math.max(0.7, Number(value) || 1))
+
 function createPetWindow() {
+  const scale = clampSize(store?.get()?.desktop?.size ?? 1)
   petWin = new BrowserWindow({
-    width: 420,
-    height: 580,
+    width: Math.round(PET_BASE_WIDTH * scale),
+    height: Math.round(PET_BASE_HEIGHT * scale),
     transparent: true,
     frame: false,
     resizable: false,
@@ -262,6 +267,37 @@ function registerIpc() {
   ipcMain.handle('window:quit', () => {
     isQuitting = true
     app.quit()
+  })
+
+  ipcMain.handle('window:set-pet-size', (_event, value) => {
+    const scale = clampSize(value)
+    if (petWin && !petWin.isDestroyed()) {
+      const bounds = petWin.getBounds()
+      const width = Math.round(PET_BASE_WIDTH * scale)
+      const height = Math.round(PET_BASE_HEIGHT * scale)
+      const x = Math.round(bounds.x + (bounds.width - width) / 2)
+      const y = Math.round(bounds.y + (bounds.height - height) / 2)
+      petWin.setBounds({ x, y, width, height })
+    }
+    const next = store.patch({ desktop: { size: scale } })
+    broadcastSettings(next)
+    return next
+  })
+
+  ipcMain.handle('dialog:read-images', async (_event, count) => {
+    const owner = BrowserWindow.getFocusedWindow() ?? mainWin ?? undefined
+    const result = await dialog.showOpenDialog(owner, {
+      title: `选择 ${Number(count) || 1} 张图片`,
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: '图片', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+    })
+    if (result.canceled) return { canceled: true }
+    const images = result.filePaths.slice(0, Number(count) || 1).map((file) => {
+      const ext = path.extname(file).toLowerCase()
+      const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg'
+      return `data:${mime};base64,${fs.readFileSync(file).toString('base64')}`
+    })
+    return { canceled: false, images }
   })
   ipcMain.handle('window:click-through', (_event, value) => {
     toggleClickThrough(Boolean(value))

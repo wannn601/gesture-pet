@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { levelFromExp } from '../pet/machine'
-import { MOOD_LABEL, type AppInfo, type Emotion, type PetSettings, type PetSummary } from '../lib/types'
+import { EMOTION_TO_STATE, MOOD_LABEL, PET_STATE_LABEL, STATE_TO_EMOTION, type AppInfo, type Emotion, type PetSettings, type PetState, type PetSummary } from '../lib/types'
 import { BUILTIN_PETS, EMOTIONS, artSources, clipFor, clipsOf, getBuiltinPet, isVideoPet, petImage, petPoster, petVideo } from '../lib/pets'
 import { CrossfadeImage } from '../components/CrossfadeImage'
 import { CrossfadeVideo } from '../components/CrossfadeVideo'
+import { DesktopPage } from './DesktopPage'
 import './main.css'
 
-type Section = 'pet' | 'discover' | 'settings' | 'about'
+type Section = 'pet' | 'desktop' | 'discover' | 'settings' | 'about'
 
 const TABS: Array<{ id: Section; label: string }> = [
   { id: 'pet', label: '宠物' },
+  { id: 'desktop', label: '桌面' },
   { id: 'discover', label: '发现' },
   { id: 'settings', label: '设置' },
   { id: 'about', label: '关于' },
@@ -19,6 +21,9 @@ const FALLBACK_SETTINGS: PetSettings = {
   port: 47821,
   activePet: 'mochi',
   features: { emotion: true, memory: true, growth: false },
+  desktop: { size: 1, sound: true, vibration: false },
+  mapping: {},
+  customPet: null,
   gesture: { minConfidence: 0.6, stableFrames: 5, cooldownMs: 3000 },
   pet: { name: '麻薯', affection: 50, energy: 80, exp: 0 },
 }
@@ -212,6 +217,7 @@ export default function MainApp() {
           notify={notify}
         />
       )}
+      {section === 'desktop' && <DesktopPage settings={settings} onPatch={patch} notify={notify} />}
       {section === 'discover' && <DiscoverPage info={info} />}
       {section === 'settings' && <SettingsPage settings={settings} info={info} onPatch={patch} />}
       {section === 'about' && <AboutPage info={info} />}
@@ -250,7 +256,8 @@ function PetPage({
 }) {
   const activePet = settings.activePet ?? 'mochi'
   const builtin = getBuiltinPet(activePet)
-  const videoPet = isVideoPet(activePet)
+  const custom = activePet === 'custom' ? settings.customPet : null
+  const videoPet = !custom && isVideoPet(activePet)
 
   return (
     <>
@@ -271,7 +278,13 @@ function PetPage({
         <div className="g-center">
           <figure className="g-figure">
             <div className="g-art">
-              {videoPet ? (
+              {custom ? (
+                <CrossfadeImage
+                  src={custom.states[EMOTION_TO_STATE[mood]]}
+                  alt={MOOD_LABEL[mood]}
+                  sources={Object.values(custom.states)}
+                />
+              ) : videoPet ? (
                 <CrossfadeVideo
                   src={petVideo(activePet, mood)}
                   poster={petPoster(activePet, mood)}
@@ -283,7 +296,20 @@ function PetPage({
             </div>
           </figure>
 
-          {videoPet ? (
+          {custom ? (
+            <div className="g-strip g-strip--chips">
+              {(['idle', 'pet', 'happy', 'sleep'] as PetState[]).map((state) => (
+                <button
+                  key={state}
+                  className="g-chip"
+                  data-active={EMOTION_TO_STATE[mood] === state}
+                  onClick={() => onMood(STATE_TO_EMOTION[state])}
+                >
+                  {PET_STATE_LABEL[state]}
+                </button>
+              ))}
+            </div>
+          ) : videoPet ? (
             <div className="g-strip g-strip--chips" role="tablist" aria-label="动作预览">
               {clipsOf(activePet).map((clip) => (
                 <button
@@ -315,11 +341,11 @@ function PetPage({
 
         <aside className="g-right">
           <span className="g-index">01</span>
-          <h2>{builtin.name}</h2>
+          <h2>{custom ? custom.name : builtin.name}</h2>
           <p className="g-latin">
-            {builtin.latin.split(' · ')[0]}
+            {custom ? 'My Pet' : builtin.latin.split(' · ')[0]}
             <br />
-            {builtin.latin.split(' · ')[1]}
+            {custom ? 'Custom · 4 states' : builtin.latin.split(' · ')[1]}
           </p>
 
           <dl className="g-meta">
@@ -350,6 +376,12 @@ function PetPage({
               <span>麻薯</span>
               <em>内置</em>
             </button>
+            {settings.customPet && (
+              <button className="g-pet" data-active={activePet === 'custom'} onClick={() => onActivate('custom')}>
+                <span>{settings.customPet.name}</span>
+                <em>自定义</em>
+              </button>
+            )}
             {BUILTIN_PETS.filter((pet) => pet.id !== 'mochi').map((pet) => (
               <button
                 key={pet.id}
@@ -409,7 +441,7 @@ function SettingsPage({
     <main className="g-page">
       <span className="g-kicker">
         <i />
-        System / 02
+        System / 04
       </span>
       <h1 className="g-page-title">设置</h1>
 
@@ -582,7 +614,7 @@ function AboutPage({ info }: { info: AppInfo | null }) {
     <main className="g-page">
       <span className="g-kicker">
         <i />
-        Colophon / 04
+        Colophon / 05
       </span>
       <h1 className="g-page-title g-page-title--wide">
         一个会看你手势的
